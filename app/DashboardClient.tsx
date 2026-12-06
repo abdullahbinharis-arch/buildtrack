@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { ProjectCard } from '@/components/ProjectCard';
 import { ProjectForm } from '@/components/ProjectForm';
 import { formatCurrency } from '@/lib/utils';
 import { apiFetch } from '@/lib/fetch-client';
 import {
-  HardHat, Download, Plus, TrendingUp, Wallet, PiggyBank, Building2, Percent, Receipt,
+  HardHat, Download, Plus, TrendingUp, Wallet, PiggyBank, Building2, Percent, Receipt, List,
 } from 'lucide-react';
 
 interface ProjectSummary {
@@ -109,6 +110,13 @@ export default function DashboardClient({ initialProjects }: DashboardClientProp
             </div>
           </div>
           <div className="flex gap-1.5 sm:gap-2">
+            <Link
+              href="/transactions"
+              className="flex min-h-[36px] items-center gap-1 rounded-lg border border-white/80 bg-white/50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-white/70 sm:min-h-[44px] sm:rounded-xl sm:px-4 sm:py-2 sm:text-sm"
+            >
+              <List className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">All Transactions</span>
+            </Link>
             <button
               onClick={handleExport}
               className="flex min-h-[36px] items-center gap-1 rounded-lg border border-white/80 bg-white/50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-white/70 sm:min-h-[44px] sm:rounded-xl sm:px-4 sm:py-2 sm:text-sm"
