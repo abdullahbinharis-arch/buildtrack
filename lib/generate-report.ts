@@ -24,7 +24,7 @@ function pdfDate(dateStr: string): string {
   return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
 }
 
-export function generateProjectReport(data: ProjectReportData): jsPDF {
+export function generateProjectReport(data: ProjectReportData, periodLabel?: string): jsPDF {
   const doc = new jsPDF({ format: 'a4', unit: 'mm' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 20;
@@ -67,10 +67,17 @@ export function generateProjectReport(data: ProjectReportData): jsPDF {
 
   doc.setDrawColor(226, 232, 240);
   doc.setLineWidth(0.5);
-  doc.line(margin, 46, pageWidth - margin, 46);
+
+  let yPos = 53;
+  if (periodLabel) {
+    doc.text('Period: ' + periodLabel, margin, 47);
+    doc.line(margin, 53, pageWidth - margin, 53);
+    yPos = 60;
+  } else {
+    doc.line(margin, 46, pageWidth - margin, 46);
+  }
 
   // ── Cost Breakdown ──
-  let yPos = 53;
   yPos = sectionTitle('Cost Breakdown', yPos) + 4;
 
   function setRgb(r: number, g: number, b: number): void {

@@ -116,6 +116,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
   const [formKey, setFormKey] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [asOfDate, setAsOfDate] = useState<string>('');
+  const [reportRange, setReportRange] = useState<{ from: string; to: string } | null>(null);
   const [projectList, setProjectList] = useState<{ id: string; name: string }[]>([]);
   const [showProjectSwitcher, setShowProjectSwitcher] = useState(false);
   const projectSwitcherRef = useRef<HTMLDivElement>(null);
@@ -283,7 +284,33 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
   };
 
   const handleDownloadReport = () => {
-    const doc = generateProjectReport(project);
+    if (!reportRange) {
+      const doc = generateProjectReport(project);
+      doc.save(`${project.name.replace(/\s+/g, '_')}_Report.pdf`);
+      return;
+    }
+    const from = reportRange.from ? new Date(reportRange.from + 'T00:00:00') : null;
+    const to = reportRange.to ? new Date(reportRange.to + 'T23:59:59.999') : null;
+    const inRange = (dateStr: string) => {
+      const d = new Date(dateStr);
+      return (!from || d >= from) && (!to || d <= to);
+    };
+    const filtered = {
+      ...project,
+      owner_payments: project.owner_payments.filter((r) => inRange(r.date)),
+      owner_direct_payments: project.owner_direct_payments.filter((r) => inRange(r.date)),
+      subcontractor_payments: project.subcontractor_payments.filter((r) => inRange(r.date)),
+      material_expenses: project.material_expenses.filter((r) => inRange(r.date)),
+      miscellaneous_expenses: project.miscellaneous_expenses.filter((r) => inRange(r.date)),
+      commission_payouts: project.commission_payouts.filter((r) => inRange(r.date)),
+    };
+    const periodLabel =
+      reportRange.from && reportRange.to
+        ? `${formatDate(reportRange.from)} to ${formatDate(reportRange.to)}`
+        : reportRange.from
+          ? `From ${formatDate(reportRange.from)}`
+          : `Up to ${formatDate(reportRange.to!)}`;
+    const doc = generateProjectReport(filtered, periodLabel);
     doc.save(`${project.name.replace(/\s+/g, '_')}_Report.pdf`);
   };
 
@@ -678,7 +705,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
               {importing ? 'Importing…' : 'Import CSV'}
             </button>
             <button
-              onClick={handleDownloadReport}
+              onClick={() => setReportRange({ from: '', to: '' })}
               className="flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-white/80 bg-white/50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-white/70"
             >
               <FileText className="h-4 w-4" />
@@ -1224,6 +1251,71 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
 
       {/* Delete confirmations — rendered outside backdrop-filter elements to avoid Chrome fixed-positioning bug */}
       {toast && <Toast message={toast} onDone={() => setToast(null)} />}
+
+      {/* Report date-range dialog */}
+      {reportRange && (
+        <>
+          <div className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm" onClick={() => setReportRange(null)} />
+          <div className="fixed inset-0 z-50">
+            <div className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/80 bg-white p-4 shadow-2xl shadow-slate-900/10 ring-1 ring-white/70">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+                  <FileText className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-slate-900">Report period</p>
+                  <p className="mt-0.5 text-xs text-slate-500">Leave both empty for the full project history.</p>
+                </div>
+                <button
+                  onClick={() => setReportRange(null)}
+                  className="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="report-from" className="block text-xs font-medium text-slate-600">From</label>
+                  <input
+                    id="report-from"
+                    type="date"
+                    value={reportRange.from}
+                    onChange={(e) => setReportRange({ ...reportRange, from: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-slate-200/80 bg-white/85 px-3 py-2 text-sm text-slate-900 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="report-to" className="block text-xs font-medium text-slate-600">To</label>
+                  <input
+                    id="report-to"
+                    type="date"
+                    value={reportRange.to}
+                    onChange={(e) => setReportRange({ ...reportRange, to: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-slate-200/80 bg-white/85 px-3 py-2 text-sm text-slate-900 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                  />
+                </div>
+              </div>
+              <div className="mt-4 flex gap-3">
+                <button
+                  onClick={() => {
+                    handleDownloadReport();
+                    setReportRange(null);
+                  }}
+                  className="flex h-10 flex-1 items-center justify-center rounded-xl bg-brand-600 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition-all hover:bg-brand-700"
+                >
+                  Download
+                </button>
+                <button
+                  onClick={() => setReportRange(null)}
+                  className="flex h-10 flex-1 items-center justify-center rounded-xl border border-white/80 bg-white/50 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 transition-colors hover:bg-white/70"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
       {pendingDuplicate && (
         <DuplicateConfirm
           title={pendingDuplicate.message}
