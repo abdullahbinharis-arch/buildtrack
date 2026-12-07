@@ -117,6 +117,25 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
   const [toast, setToast] = useState<string | null>(null);
   const [asOfDate, setAsOfDate] = useState<string>('');
   const [reportRange, setReportRange] = useState<{ from: string; to: string } | null>(null);
+  /* Deep link support: /project/[id]?tab=...&highlight=... (from the All Transactions page) */
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab');
+    const highlight = params.get('highlight');
+    if (tab && TABS.includes(tab)) setActiveTab(tab);
+    if (highlight) {
+      // Wait for the table to render, then scroll the row into view and fade the highlight later
+      setTimeout(() => {
+        const el = document.querySelector(`[data-txid="${highlight}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el?.classList.add('flash-highlight');
+      }, 300);
+      setTimeout(() => {
+        document.querySelector(`[data-txid="${highlight}"]`)?.classList.remove('flash-highlight');
+      }, 4000);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [projectList, setProjectList] = useState<{ id: string; name: string }[]>([]);
   const [showProjectSwitcher, setShowProjectSwitcher] = useState(false);
   const projectSwitcherRef = useRef<HTMLDivElement>(null);

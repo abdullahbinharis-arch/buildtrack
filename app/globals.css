@@ -104,4 +104,13 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  /* Flash used when deep-linking to a specific transaction from the All Transactions page */
+  .flash-highlight {
+    background-color: rgba(79, 70, 229, 0.15) !important;
+    outline: 2px solid rgba(79, 70, 229, 0.5);
+    outline-offset: -2px;
+    border-radius: 0.75rem;
+    transition: background-color 1s ease, outline-color 1s ease;
+  }
 }

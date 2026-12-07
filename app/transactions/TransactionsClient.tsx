@@ -13,6 +13,7 @@ import { ArrowLeft, HardHat, ListFilter } from 'lucide-react';
 interface TransactionRow {
   id: string;
   date: string;
+  projectId: string;
   project: string;
   archived: boolean;
   category: string;
@@ -20,6 +21,16 @@ interface TransactionRow {
   amount: number;
   paid: boolean;
 }
+
+/** Maps a transaction category to the tab that shows it on the project page. */
+const TAB_FOR: Record<string, string> = {
+  'Owner Payment': 'Payment Received',
+  'Owner Direct': 'Owner Direct Payments',
+  'Subcontractor': 'Subcontractor Payments',
+  'Material': 'Material Expenses',
+  'Misc': 'Misc Expenses',
+  'Commission Payout': 'Commission Payout',
+};
 
 const FILTERS = ['All', 'Owner Payment', 'Owner Direct', 'Subcontractor', 'Material', 'Misc', 'Commission Payout'];
 
@@ -156,6 +167,11 @@ export default function TransactionsClient() {
               },
             ]}
             rows={filtered}
+            onRowClick={(r) =>
+              router.push(
+                `/project/${r.projectId}?tab=${encodeURIComponent(TAB_FOR[r.category] ?? 'All Transactions')}&highlight=${r.id}`
+              )
+            }
             getRowClassName={(r) => CATEGORY_STYLES[r.category as CategoryKey].rowClass}
             renderCard={(row) => {
               const style = CATEGORY_STYLES[row.category as CategoryKey];

@@ -17,6 +17,8 @@ interface DataTableProps<T extends DataTableRow = DataTableRow> {
   rows: T[];
   onEdit?: (row: T) => void;
   onDelete?: (row: T) => void;
+  /** Called when a row/card body is clicked (e.g. navigate to detail). */
+  onRowClick?: (row: T) => void;
   /** If provided, renders a card-based list on mobile (< md) instead of the table. The table is still shown on md+. */
   renderCard?: (row: T) => React.ReactNode;
   /** Used for date grouping in card view. Defaults to (row) => row.date */
@@ -32,6 +34,7 @@ export function DataTable<T extends DataTableRow>({
   rows,
   onEdit,
   onDelete,
+  onRowClick,
   renderCard,
   getCardDate,
   getRowClassName,
@@ -75,8 +78,11 @@ export function DataTable<T extends DataTableRow>({
                 {group.rows.map((row) => (
                   <div
                     key={row.id}
+                    data-txid={row.id}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
                     className={cn(
                       'flex items-start gap-2 rounded-2xl bg-white/60 p-3 ring-1 ring-white/70 backdrop-blur-md transition-all hover:bg-white/80 min-h-[64px]',
+                      onRowClick && 'cursor-pointer hover:ring-brand-300 hover:shadow-md',
                       getCardClassName?.(row)
                     )}
                   >
@@ -136,7 +142,12 @@ export function DataTable<T extends DataTableRow>({
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={row.id} className={getRowClassName?.(row)}>
+                    <tr
+                      key={row.id}
+                      data-txid={row.id}
+                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                      className={cn(onRowClick && 'cursor-pointer', getRowClassName?.(row))}
+                    >
                       {columns.map((c) => (
                         <td key={c.key} className="whitespace-nowrap">
                           {c.render ? c.render(row) : (row[c.key as keyof T] as React.ReactNode)}
