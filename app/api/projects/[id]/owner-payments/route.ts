@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { recordAudit } from '@/lib/audit';
 
 interface Params { params: { id: string } }
 
@@ -24,6 +25,7 @@ export async function POST(req: NextRequest, { params }: Params) {
         date: new Date(body.date),
       },
     });
+    await recordAudit(req, 'create', 'owner_payment', `Recorded owner payment ₹${payment.amount}`, payment.id);
     return NextResponse.json(payment, { status: 201 });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { recordAudit } from '@/lib/audit';
 
 interface Params { params: { id: string } }
 
@@ -32,15 +33,21 @@ export async function PUT(req: NextRequest, { params }: Params) {
       where: { id: params.id },
       data,
     });
+    const what = typeof body.archived === 'boolean'
+      ? (body.archived ? `Archived project "${project.name}"` : `Unarchived project "${project.name}"`)
+      : `Edited project "${project.name}"`;
+    await recordAudit(req, typeof body.archived === 'boolean' ? 'archive' : 'update', 'project', what, project.id);
     return NextResponse.json(project);
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
   try {
+    const project = await prisma.project.findUnique({ where: { id: params.id } });
     await prisma.project.delete({ where: { id: params.id } });
+    await recordAudit(req, 'delete', 'project', `Deleted project "${project?.name ?? params.id}" and all its records`, params.id);
     return NextResponse.json({ success: true });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });

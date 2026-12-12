@@ -8,7 +8,7 @@ import { ProjectForm } from '@/components/ProjectForm';
 import { formatCurrency } from '@/lib/utils';
 import { apiFetch } from '@/lib/fetch-client';
 import {
-  Download, Plus, List,
+  Download, Plus, List, Store, Settings,
 } from 'lucide-react';
 
 interface ProjectSummary {
@@ -109,6 +109,20 @@ export default function DashboardClient({ initialProjects }: DashboardClientProp
             <List className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">All Transactions</span>
           </Link>
+          <Link
+            href="/vendors"
+            className="flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-all hover:border-slate-400 hover:bg-slate-50"
+          >
+            <Store className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Vendors</span>
+          </Link>
+          <Link
+            href="/settings"
+            className="flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-all hover:border-slate-400 hover:bg-slate-50"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Settings</span>
+          </Link>
           <button
             onClick={handleExport}
             className="flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-all hover:border-slate-400 hover:bg-slate-50"
@@ -144,10 +158,10 @@ export default function DashboardClient({ initialProjects }: DashboardClientProp
           <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Commission Paid</p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{formatCurrency(totals.commission)}</p>
         </div>
-        <div className="bg-white px-4 py-3">
+        <Link href="/liabilities" className="block bg-white px-4 py-3 transition-colors hover:bg-slate-50">
           <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Liabilities (Credit)</p>
           <p className={`mt-1 text-lg font-semibold tabular-nums ${totals.liabilities > 0 ? 'text-amber-700' : 'text-slate-900'}`}>{formatCurrency(totals.liabilities)}</p>
-        </div>
+        </Link>
         <div className="bg-white px-4 py-3">
           <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Balance in Hand</p>
           <p className={`mt-1 text-lg font-semibold tabular-nums ${totals.balance >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>

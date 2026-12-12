@@ -8,7 +8,7 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/Card';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { CATEGORY_STYLES, categoryBadgeClass, type CategoryKey } from '@/lib/category-styles';
 import { apiFetch } from '@/lib/fetch-client';
-import { ArrowLeft, ListFilter, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ListFilter, RefreshCw, Search } from 'lucide-react';
 
 interface TransactionRow {
   id: string;
@@ -40,6 +40,9 @@ export default function TransactionsClient() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
   const [projectFilter, setProjectFilter] = useState('All projects');
+  const [search, setSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
   const fetchRows = () => {
     apiFetch('/api/transactions')
@@ -74,12 +77,22 @@ export default function TransactionsClient() {
   }, [rows]);
 
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const from = fromDate ? new Date(fromDate + 'T00:00:00') : null;
+    const to = toDate ? new Date(toDate + 'T23:59:59.999') : null;
     return rows.filter((r) => {
       if (filter !== 'All' && r.category !== filter) return false;
       if (projectFilter !== 'All projects' && r.project !== projectFilter) return false;
+      const d = new Date(r.date);
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      if (q) {
+        const haystack = `${r.description ?? ''} ${r.project} ${r.amount}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
       return true;
     });
-  }, [rows, filter, projectFilter]);
+  }, [rows, filter, projectFilter, search, fromDate, toDate]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { All: rows.length };
@@ -115,10 +128,45 @@ export default function TransactionsClient() {
 
       {/* Filters + table */}
       <Card className="mt-6 overflow-hidden p-0">
-        <div className="bg-white/40 px-3 pt-3 pb-1 sm:px-4">
+        <div className="border-b border-slate-100 px-3 pt-3 pb-2 sm:px-4">
           <TabNav tabs={FILTERS} active={filter} onChange={setFilter} counts={counts} />
         </div>
         <div className="p-4 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[180px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search description, project, amount…"
+                className="glass-input w-full pl-9"
+              />
+            </div>
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              aria-label="From date"
+              className="glass-input"
+            />
+            <span className="text-xs text-slate-400">to</span>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              aria-label="To date"
+              className="glass-input"
+            />
+            {(search || fromDate || toDate) && (
+              <button
+                onClick={() => { setSearch(''); setFromDate(''); setToDate(''); }}
+                className="min-h-[36px] rounded-md px-2 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              >
+                Clear
+              </button>
+            )}
+          </div>
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <CardTitle>Transactions</CardTitle>

@@ -24,8 +24,8 @@ export async function GET() {
       ...ownerPayments.map((r) => ({ id: r.id, date: r.date, projectId: r.project.id, project: r.project.name, archived: r.project.archived, category: 'Owner Payment', description: null as string | null, amount: r.amount, paid: true })),
       ...ownerDirectPayments.map((r) => ({ id: r.id, date: r.date, projectId: r.project.id, project: r.project.name, archived: r.project.archived, category: 'Owner Direct', description: r.description, amount: r.amount, paid: true })),
       ...subcontractorPayments.map((r) => ({ id: r.id, date: r.date, projectId: r.project.id, project: r.project.name, archived: r.project.archived, category: 'Subcontractor', description: r.description ?? r.type, amount: r.amount, paid: true })),
-      ...materialExpenses.map((r) => ({ id: r.id, date: r.date, projectId: r.project.id, project: r.project.name, archived: r.project.archived, category: 'Material', description: r.description, amount: r.amount, paid: r.paid })),
-      ...miscExpenses.map((r) => ({ id: r.id, date: r.date, projectId: r.project.id, project: r.project.name, archived: r.project.archived, category: 'Misc', description: r.description, amount: r.amount, paid: r.paid })),
+      ...materialExpenses.map((r) => ({ id: r.id, date: r.date, projectId: r.project.id, project: r.project.name, archived: r.project.archived, category: 'Material', description: r.description, amount: r.amount, paid: r.paid, vendor_id: r.vendor_id })),
+      ...miscExpenses.map((r) => ({ id: r.id, date: r.date, projectId: r.project.id, project: r.project.name, archived: r.project.archived, category: 'Misc', description: r.description, amount: r.amount, paid: r.paid, vendor_id: r.vendor_id })),
       ...commissionPayouts.map((r) => ({ id: r.id, date: r.date, projectId: r.project.id, project: r.project.name, archived: r.project.archived, category: 'Commission Payout', description: r.description, amount: r.amount, paid: true })),
     ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 

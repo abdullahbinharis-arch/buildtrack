@@ -984,6 +984,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                 key={editing?.id || 'exp-new-' + formKey}
                 initial={editing as MaterialExpenseRow | undefined}
                 showPaidToggle
+                showVendorSelect
                 onSubmit={submitExpense}
                 onCancel={editing ? () => setEditing(null) : undefined}
               />
@@ -1129,6 +1130,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                 key={editing?.id || 'misc-new-' + formKey}
                 initial={editing as MiscellaneousExpenseRow | undefined}
                 showPaidToggle
+                showVendorSelect
                 onSubmit={submitMisc}
                 onCancel={editing ? () => setEditing(null) : undefined}
               />

@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Input } from './ui/Input';
+import { Select } from './ui/Select';
+import { apiFetch } from '@/lib/fetch-client';
 
 export interface ExpenseFormData {
   amount: number;
   date: string;
   description?: string | null;
   paid?: boolean;
+  vendor_id?: string | null;
 }
 
 export interface ExpenseFormInput {
@@ -13,6 +16,7 @@ export interface ExpenseFormInput {
   date?: string | Date | null;
   description?: string | null;
   paid?: boolean | null;
+  vendor_id?: string | null;
 }
 
 interface ExpenseFormProps {
@@ -22,9 +26,11 @@ interface ExpenseFormProps {
   hideDescription?: boolean;
   /** Shows a Paid / Credit (pay later) toggle for bill-style expenses. */
   showPaidToggle?: boolean;
+  /** Shows a vendor dropdown (material / misc bills). */
+  showVendorSelect?: boolean;
 }
 
-export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, showPaidToggle }: ExpenseFormProps) {
+export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, showPaidToggle, showVendorSelect }: ExpenseFormProps) {
   const [amount, setAmount] = useState<string | number>(initial?.amount ?? '');
   const [date, setDate] = useState<string>(
     initial?.date ? new Date(initial.date).toISOString().split('T')[0] : ''
@@ -32,6 +38,16 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
   const [description, setDescription] = useState<string>(initial?.description ?? '');
   const [paid, setPaid] = useState<boolean>(initial?.paid ?? true);
   const [saving, setSaving] = useState(false);
+  const [vendorId, setVendorId] = useState<string>(initial?.vendor_id ?? '');
+  const [vendors, setVendors] = useState<{ id: string; name: string }[]>([]);
+
+  useEffect(() => {
+    if (!showVendorSelect) return;
+    apiFetch('/api/vendors')
+      .then((res) => res.json())
+      .then((data) => { if (Array.isArray(data)) setVendors(data); })
+      .catch(() => {});
+  }, [showVendorSelect]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,6 +59,7 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
         date,
         description: hideDescription ? undefined : description,
         paid: showPaidToggle ? paid : undefined,
+        vendor_id: showVendorSelect ? (vendorId || null) : undefined,
       });
     } finally {
       setSaving(false);
@@ -56,6 +73,14 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
         <Input type="number" label="Amount" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         {!hideDescription && (
           <Input label="Description" placeholder="What was purchased?" value={description} onChange={(e) => setDescription(e.target.value)} />
+        )}
+        {showVendorSelect && (
+          <Select label="Vendor (optional)" value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
+            <option value="">— None —</option>
+            {vendors.map((v) => (
+              <option key={v.id} value={v.id}>{v.name}</option>
+            ))}
+          </Select>
         )}
       </div>
       {showPaidToggle && (

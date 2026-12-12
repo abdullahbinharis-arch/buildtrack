@@ -66,7 +66,9 @@ model MaterialExpense {
   date        DateTime
   description String?
   paid        Boolean  @default(true)
+  vendor_id   String?
   project     Project  @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  vendor      Vendor?  @relation(fields: [vendor_id], references: [id], onDelete: SetNull)
 }
 
 model MiscellaneousExpense {
@@ -76,5 +78,34 @@ model MiscellaneousExpense {
   date        DateTime
   description String?
   paid        Boolean  @default(true)
+  vendor_id   String?
   project     Project  @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  vendor      Vendor?  @relation(fields: [vendor_id], references: [id], onDelete: SetNull)
+}
+
+model Vendor {
+  id         String   @id @default(uuid())
+  name       String
+  created_at DateTime @default(now())
+
+  material_expenses      MaterialExpense[]
+  miscellaneous_expenses MiscellaneousExpense[]
+}
+
+model Person {
+  id         String   @id @default(uuid())
+  name       String
+  pin        String
+  role       String   @default("staff")
+  created_at DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actor      String
+  action     String
+  entity     String
+  entity_id  String?
+  summary    String
+  created_at DateTime @default(now())
 }

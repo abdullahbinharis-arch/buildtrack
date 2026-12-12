@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { toProjectSummary } from '@/lib/project-stats';
+import { recordAudit } from '@/lib/audit';
 
 export async function GET() {
   const projects = await prisma.project.findMany({
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest) {
         commission_rate,
       },
     });
+    await recordAudit(req, 'create', 'project', `Created project "${project.name}"`, project.id);
     return NextResponse.json(project, { status: 201 });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
