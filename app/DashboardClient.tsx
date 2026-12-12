@@ -96,9 +96,7 @@ export default function DashboardClient({ initialProjects }: DashboardClientProp
   return (
     <>
       {/* Hero card */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/95 via-slate-50/95 to-white/95 px-4 py-4 shadow-xl shadow-slate-900/5 ring-1 ring-white/80 backdrop-blur-2xl sm:rounded-3xl sm:p-6">
-        <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-300/20 blur-[80px]" />
-        <div className="absolute -bottom-12 -left-12 h-56 w-56 rounded-full bg-blue-300/20 blur-[80px]" />
+      <div className="relative rounded-2xl bg-white px-4 py-4 shadow-sm ring-1 ring-slate-200/80 sm:rounded-2xl sm:p-6">
         <div className="relative flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-lg shadow-brand-500/25 sm:h-12 sm:w-12 sm:rounded-2xl">
@@ -138,7 +136,7 @@ export default function DashboardClient({ initialProjects }: DashboardClientProp
       {/* Stats — matching project detail summary cards */}
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-4 ring-1 ring-white/70 backdrop-blur-md transition-colors hover:bg-white/70">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100/80 text-brand-700 ring-1 ring-white/70 backdrop-blur-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100/80 text-slate-500 ring-1 ring-slate-200/60">
             <Building2 className="h-5 w-5" />
           </div>
           <div>
@@ -148,52 +146,52 @@ export default function DashboardClient({ initialProjects }: DashboardClientProp
         </div>
 
         <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-4 ring-1 ring-white/70 backdrop-blur-md transition-colors hover:bg-white/70">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100/80 text-emerald-700 ring-1 ring-white/70 backdrop-blur-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100/80 text-slate-500 ring-1 ring-slate-200/60">
             <TrendingUp className="h-5 w-5" />
           </div>
           <div>
             <p className="text-xs text-slate-500">Owner Payments Received</p>
-            <p className="text-lg font-bold text-emerald-600">{formatCurrency(totals.revenue)}</p>
+            <p className="text-lg font-bold text-emerald-700">{formatCurrency(totals.revenue)}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-4 ring-1 ring-white/70 backdrop-blur-md transition-colors hover:bg-white/70">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100/80 text-rose-700 ring-1 ring-white/70 backdrop-blur-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100/80 text-slate-500 ring-1 ring-slate-200/60">
             <Wallet className="h-5 w-5" />
           </div>
           <div>
             <p className="text-xs text-slate-500">Construction Cost</p>
-            <p className="text-lg font-bold text-rose-600">{formatCurrency(totals.expenses)}</p>
+            <p className="text-lg font-bold text-slate-900">{formatCurrency(totals.expenses)}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-4 ring-1 ring-white/70 backdrop-blur-md transition-colors hover:bg-white/70">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100/80 text-purple-700 ring-1 ring-white/70 backdrop-blur-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100/80 text-slate-500 ring-1 ring-slate-200/60">
             <Percent className="h-5 w-5" />
           </div>
           <div>
             <p className="text-xs text-slate-500">Commission Paid</p>
-            <p className="text-lg font-bold text-purple-600">{formatCurrency(totals.commission)}</p>
+            <p className="text-lg font-bold text-slate-900">{formatCurrency(totals.commission)}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-4 ring-1 ring-white/70 backdrop-blur-md transition-colors hover:bg-white/70">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100/80 text-amber-700 ring-1 ring-white/70 backdrop-blur-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100/80 text-slate-500 ring-1 ring-slate-200/60">
             <Receipt className="h-5 w-5" />
           </div>
           <div>
             <p className="text-xs text-slate-500">Liabilities (Credit)</p>
-            <p className="text-lg font-bold text-amber-600">{formatCurrency(totals.liabilities)}</p>
+            <p className={`text-lg font-bold ${totals.liabilities > 0 ? 'text-amber-700' : 'text-slate-900'}`}>{formatCurrency(totals.liabilities)}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-4 ring-1 ring-white/70 backdrop-blur-md transition-colors hover:bg-white/70">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100/80 text-emerald-700 ring-1 ring-white/70 backdrop-blur-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100/80 text-slate-500 ring-1 ring-slate-200/60">
             <PiggyBank className="h-5 w-5" />
           </div>
           <div>
             <p className="text-xs text-slate-500">Balance in Hand</p>
-            <p className={`text-lg font-bold ${totals.balance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+            <p className={`text-lg font-bold ${totals.balance >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
               {formatCurrency(Math.abs(totals.balance))}
               {totals.balance < 0 && ' deficit'}
             </p>

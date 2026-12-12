@@ -24,8 +24,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
   return (
     <Link href={`/project/${project.id}`} className="block touch-manipulation">
-      <Card hover className="group relative h-full overflow-hidden p-4 sm:p-5">
-        <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-brand-300/15 blur-[60px] transition-opacity group-hover:opacity-80" />
+      <Card hover className="group relative h-full p-4 sm:p-5">
         <div className="relative">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2.5 sm:gap-3">
@@ -45,26 +44,26 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-xl bg-white/50 p-2.5 sm:p-3 ring-1 ring-white/70 backdrop-blur-sm">
+            <div className="rounded-xl bg-slate-50/80 p-2.5 sm:p-3 ring-1 ring-slate-200/70">
               <p className="text-xs text-slate-500">Received</p>
-              <p className="mt-0.5 font-semibold text-emerald-600">{formatCurrency(project.total_received)}</p>
+              <p className="mt-0.5 font-semibold text-emerald-700">{formatCurrency(project.total_received)}</p>
             </div>
-            <div className="rounded-xl bg-white/50 p-2.5 sm:p-3 ring-1 ring-white/70 backdrop-blur-sm">
+            <div className="rounded-xl bg-slate-50/80 p-2.5 sm:p-3 ring-1 ring-slate-200/70">
               <p className="text-xs text-slate-500">Construction Cost</p>
-              <p className="mt-0.5 font-semibold text-rose-600">{formatCurrency(project.total_expenses)}</p>
+              <p className="mt-0.5 font-semibold text-slate-900">{formatCurrency(project.total_expenses)}</p>
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between rounded-xl bg-emerald-50/60 p-2.5 sm:p-3 ring-1 ring-emerald-100/70 backdrop-blur-sm">
+          <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50/80 p-2.5 sm:p-3 ring-1 ring-slate-200/70">
             <p className="text-xs text-slate-500">Balance in Hand</p>
-            <p className={`text-sm font-semibold ${balance >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+            <p className={`text-sm font-semibold ${balance >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
               {formatCurrency(Math.abs(balance))}
               {balance < 0 && ' deficit'}
             </p>
           </div>
 
           {(project.liabilities ?? 0) > 0 && (
-            <div className="mt-2 flex items-center justify-between rounded-xl bg-amber-50/60 p-2.5 sm:p-3 ring-1 ring-amber-100/70 backdrop-blur-sm">
+            <div className="mt-2 flex items-center justify-between rounded-xl bg-amber-50/60 p-2.5 sm:p-3 ring-1 ring-amber-200/60">
               <p className="text-xs text-slate-500">Liabilities</p>
               <p className="text-sm font-semibold text-amber-700">{formatCurrency(project.liabilities ?? 0)}</p>
             </div>

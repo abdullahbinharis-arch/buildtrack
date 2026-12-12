@@ -29,15 +29,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-indigo-50/30 to-rose-50/30 p-4">
-      <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute -left-20 top-0 h-96 w-96 rounded-full bg-violet-300/25 blur-[120px]" />
-        <div className="absolute right-0 top-24 h-[28rem] w-[28rem] rounded-full bg-rose-300/20 blur-[130px]" />
-      </div>
-
+    <div className="relative flex min-h-screen items-center justify-center bg-slate-50 p-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-3xl bg-white/50 p-8 shadow-xl shadow-slate-900/5 ring-1 ring-white/80 backdrop-blur-2xl"
+        className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200/80"
       >
         <div className="mb-6 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-500/25">

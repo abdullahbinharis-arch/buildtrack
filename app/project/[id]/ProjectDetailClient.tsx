@@ -505,21 +505,21 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
     icon: React.ElementType;
   }) => {
     const toneClasses = {
-      neutral: 'bg-slate-100/80 text-slate-700',
-      success: 'bg-emerald-100/80 text-emerald-700',
-      danger: 'bg-rose-100/80 text-rose-700',
-      info: 'bg-brand-100/80 text-brand-700',
-      warning: 'bg-amber-100/80 text-amber-700',
+      neutral: 'bg-slate-100/80 text-slate-500',
+      success: 'bg-slate-100/80 text-slate-500',
+      danger: 'bg-slate-100/80 text-slate-500',
+      info: 'bg-slate-100/80 text-slate-500',
+      warning: 'bg-slate-100/80 text-slate-500',
     };
     const valueClasses = {
       neutral: 'text-slate-900',
-      success: 'text-emerald-600',
+      success: 'text-emerald-700',
       danger: 'text-rose-600',
-      info: 'text-brand-600',
-      warning: 'text-amber-600',
+      info: 'text-slate-900',
+      warning: 'text-amber-700',
     };
     return (
-      <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-4 ring-1 ring-white/70 backdrop-blur-md transition-colors hover:bg-white/70">
+      <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-4 ring-1 ring-slate-200/70 transition-colors hover:bg-white/70">
         <div className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ring-white/70 backdrop-blur-sm ${toneClasses[tone || 'neutral']}`}>
           <Icon className="h-5 w-5" />
         </div>
@@ -666,9 +666,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
       </div>
 
       {/* Project header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/95 via-slate-50/95 to-white/95 p-4 shadow-xl shadow-slate-900/5 ring-1 ring-white/80 backdrop-blur-2xl sm:rounded-3xl sm:p-6">
-        <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-300/20 blur-[80px]" />
-        <div className="absolute -bottom-12 -left-12 h-56 w-56 rounded-full bg-blue-300/20 blur-[80px]" />
+      <div className="relative rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80 sm:rounded-2xl sm:p-6">
         <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-lg shadow-brand-500/25 sm:h-12 sm:w-12 sm:rounded-2xl">

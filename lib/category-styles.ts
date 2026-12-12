@@ -17,47 +17,52 @@ export interface CategoryStyle {
   sign: '+' | '-';
 }
 
+/*
+ * Accounting-tool palette: category badges are neutral slate (colour carries no
+ * meaning), and colour is reserved for money direction — income is green,
+ * outgoings and balances use slate/red only where the sign matters.
+ */
 export const CATEGORY_STYLES: Record<CategoryKey, CategoryStyle> = {
   'Owner Payment': {
-    badgeClass: 'bg-emerald-100/80 text-emerald-700',
-    rowClass: 'border-l-4 border-l-emerald-400',
-    amountClass: 'text-emerald-600',
+    badgeClass: 'bg-slate-100/80 text-slate-600',
+    rowClass: '',
+    amountClass: 'text-emerald-700',
     sign: '+',
   },
   'Owner Direct': {
-    badgeClass: 'bg-rose-100/80 text-rose-700',
-    rowClass: 'border-l-4 border-l-rose-400',
-    amountClass: 'text-rose-600',
+    badgeClass: 'bg-slate-100/80 text-slate-600',
+    rowClass: '',
+    amountClass: 'text-slate-800',
     sign: '-',
   },
   Subcontractor: {
-    badgeClass: 'bg-amber-100/80 text-amber-700',
-    rowClass: 'border-l-4 border-l-amber-400',
-    amountClass: 'text-rose-600',
+    badgeClass: 'bg-slate-100/80 text-slate-600',
+    rowClass: '',
+    amountClass: 'text-slate-800',
     sign: '-',
   },
   Material: {
-    badgeClass: 'bg-blue-100/80 text-blue-700',
-    rowClass: 'border-l-4 border-l-blue-400',
-    amountClass: 'text-rose-600',
+    badgeClass: 'bg-slate-100/80 text-slate-600',
+    rowClass: '',
+    amountClass: 'text-slate-800',
     sign: '-',
   },
   Misc: {
-    badgeClass: 'bg-slate-200/80 text-slate-700',
-    rowClass: 'border-l-4 border-l-slate-400',
-    amountClass: 'text-rose-600',
+    badgeClass: 'bg-slate-100/80 text-slate-600',
+    rowClass: '',
+    amountClass: 'text-slate-800',
     sign: '-',
   },
   'Commission Payout': {
-    badgeClass: 'bg-purple-100/80 text-purple-700',
-    rowClass: 'border-l-4 border-l-purple-400',
-    amountClass: 'text-rose-600',
+    badgeClass: 'bg-slate-100/80 text-slate-600',
+    rowClass: '',
+    amountClass: 'text-slate-800',
     sign: '-',
   },
 };
 
 const BADGE_BASE =
-  'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/60 backdrop-blur-sm';
+  'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-slate-200/60';
 
 /** Full class list for a category pill, matching the mobile card badges. */
 export function categoryBadgeClass(category: CategoryKey): string {
