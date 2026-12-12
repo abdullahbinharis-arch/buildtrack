@@ -8,7 +8,7 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/Card';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { CATEGORY_STYLES, categoryBadgeClass, type CategoryKey } from '@/lib/category-styles';
 import { apiFetch } from '@/lib/fetch-client';
-import { ArrowLeft, ListFilter } from 'lucide-react';
+import { ArrowLeft, ListFilter, RefreshCw } from 'lucide-react';
 
 interface TransactionRow {
   id: string;
@@ -41,7 +41,7 @@ export default function TransactionsClient() {
   const [filter, setFilter] = useState('All');
   const [projectFilter, setProjectFilter] = useState('All projects');
 
-  useEffect(() => {
+  const fetchRows = () => {
     apiFetch('/api/transactions')
       .then((res) => {
         if (res.status === 401) {
@@ -55,6 +55,17 @@ export default function TransactionsClient() {
         setLoading(false);
       })
       .catch(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchRows();
+    // Refetch when the tab becomes visible again — deletions made elsewhere
+    // (another tab, or after navigating back from a project) must not linger.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchRows();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [router]);
 
   const projects = useMemo(() => {
@@ -116,6 +127,14 @@ export default function TransactionsClient() {
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
+              <button
+                onClick={fetchRows}
+                aria-label="Refresh transactions"
+                title="Refresh"
+                className="flex min-h-[38px] items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 text-slate-500 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-800"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+              </button>
               <ListFilter className="h-4 w-4 text-slate-400" />
               <select
                 value={projectFilter}
