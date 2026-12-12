@@ -10,6 +10,8 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Download Excel backup from BuildTrack
         run: |
           curl -fsSL -H "x-api-key: ${{ secrets.BUILDTRACK_API_KEY }}" \
