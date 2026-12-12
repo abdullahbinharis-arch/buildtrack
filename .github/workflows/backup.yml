@@ -1,0 +1,34 @@
+name: Daily Backup
+
+on:
+  schedule:
+    # Every day at 23:47 IST (18:17 UTC)
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Excel backup from BuildTrack
+        run: |
+          curl -fsSL -H "x-api-key: ${{ secrets.BUILDTRACK_API_KEY }}" \
+            "https://buildtrack-rose.vercel.app/api/export" -o backup.xlsx
+          # Fail loudly if we got an error page instead of a spreadsheet
+          file backup.xlsx | grep -i 'Microsoft Excel\|Zip archive'
+
+      - name: Commit backup to the backups branch
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          git config user.name "buildtrack-backup"
+          git config user.email "backup@buildtrack.local"
+          git fetch origin backups || true
+          git checkout --orphan backups-new
+          git rm -rf . 2>/dev/null || true
+          mkdir -p backups
+          mv backup.xlsx "backups/BuildTrack_${DATE}.xlsx"
+          # Keep the 90 most recent backups
+          cd backups && ls -1t *.xlsx | tail -n +91 | xargs -r rm -- && cd ..
+          git add backups
+          git commit -m "Daily backup ${DATE}"
+          git push origin HEAD:backups --force
