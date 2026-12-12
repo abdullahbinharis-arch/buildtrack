@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Card } from './ui/Card';
 import { Badge } from './ui/Badge';
 import { formatCurrency } from '@/lib/utils';
-import { ArrowUpRight, HardHat } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 
 interface ProjectCardProps {
   project: {
@@ -24,55 +24,46 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
   return (
     <Link href={`/project/${project.id}`} className="block touch-manipulation">
-      <Card hover className="group relative h-full p-4 sm:p-5">
-        <div className="relative">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2.5 sm:gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-100/80 text-brand-600 ring-1 ring-white/70 backdrop-blur-sm sm:h-10 sm:w-10">
-                <HardHat className="h-4 w-4 sm:h-5 sm:w-5" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-base font-semibold text-slate-900 sm:text-lg">{project.name}</h3>
-                <p className="text-xs text-slate-500">Construction site</p>
-              </div>
-            </div>
-            {project.archived ? (
-              <Badge variant="neutral">Archived</Badge>
-            ) : (
-              <Badge variant="info">Active</Badge>
-            )}
+      <Card hover className="group h-full p-4">
+        <div className="flex items-start justify-between">
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-semibold text-slate-900">{project.name}</h3>
+            <p className="text-xs text-slate-500">Construction site</p>
           </div>
+          {project.archived ? (
+            <Badge variant="neutral">Archived</Badge>
+          ) : (
+            <Badge variant="neutral">Active</Badge>
+          )}
+        </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-xl bg-slate-50/80 p-2.5 sm:p-3 ring-1 ring-slate-200/70">
-              <p className="text-xs text-slate-500">Received</p>
-              <p className="mt-0.5 font-semibold text-emerald-700">{formatCurrency(project.total_received)}</p>
-            </div>
-            <div className="rounded-xl bg-slate-50/80 p-2.5 sm:p-3 ring-1 ring-slate-200/70">
-              <p className="text-xs text-slate-500">Construction Cost</p>
-              <p className="mt-0.5 font-semibold text-slate-900">{formatCurrency(project.total_expenses)}</p>
-            </div>
+        <dl className="mt-4 space-y-2 text-sm">
+          <div className="flex items-center justify-between">
+            <dt className="text-xs text-slate-500">Received</dt>
+            <dd className="font-medium tabular-nums text-emerald-700">{formatCurrency(project.total_received)}</dd>
           </div>
-
-          <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50/80 p-2.5 sm:p-3 ring-1 ring-slate-200/70">
-            <p className="text-xs text-slate-500">Balance in Hand</p>
-            <p className={`text-sm font-semibold ${balance >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
+          <div className="flex items-center justify-between">
+            <dt className="text-xs text-slate-500">Construction Cost</dt>
+            <dd className="font-medium tabular-nums text-slate-900">{formatCurrency(project.total_expenses)}</dd>
+          </div>
+          <div className="flex items-center justify-between border-t border-slate-100 pt-2">
+            <dt className="text-xs text-slate-500">Balance in Hand</dt>
+            <dd className={`font-semibold tabular-nums ${balance >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
               {formatCurrency(Math.abs(balance))}
               {balance < 0 && ' deficit'}
-            </p>
+            </dd>
           </div>
-
           {(project.liabilities ?? 0) > 0 && (
-            <div className="mt-2 flex items-center justify-between rounded-xl bg-amber-50/60 p-2.5 sm:p-3 ring-1 ring-amber-200/60">
-              <p className="text-xs text-slate-500">Liabilities</p>
-              <p className="text-sm font-semibold text-amber-700">{formatCurrency(project.liabilities ?? 0)}</p>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-slate-500">Liabilities</dt>
+              <dd className="font-medium tabular-nums text-amber-700">{formatCurrency(project.liabilities ?? 0)}</dd>
             </div>
           )}
+        </dl>
 
-          <div className="mt-3 flex items-center gap-1 text-xs font-semibold text-brand-600 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
-            View project
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </div>
+        <div className="mt-3 flex items-center gap-1 text-xs font-medium text-slate-400 transition-colors group-hover:text-slate-700">
+          View project
+          <ArrowUpRight className="h-3.5 w-3.5" />
         </div>
       </Card>
     </Link>

@@ -8,7 +8,7 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/Card';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { CATEGORY_STYLES, categoryBadgeClass, type CategoryKey } from '@/lib/category-styles';
 import { apiFetch } from '@/lib/fetch-client';
-import { ArrowLeft, HardHat, ListFilter } from 'lucide-react';
+import { ArrowLeft, ListFilter } from 'lucide-react';
 
 interface TransactionRow {
   id: string;
@@ -97,16 +97,9 @@ export default function TransactionsClient() {
       </div>
 
       {/* Header */}
-      <div className="relative rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80 sm:rounded-2xl sm:p-6">
-        <div className="relative flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-lg shadow-brand-500/25 sm:h-12 sm:w-12 sm:rounded-2xl">
-            <HardHat className="h-5 w-5 sm:h-6 sm:w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-3xl">All Transactions</h1>
-            <p className="text-xs text-slate-500">Every payment and expense across all projects</p>
-          </div>
-        </div>
+      <div className="border-b border-slate-200 pb-4">
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900">All Transactions</h1>
+        <p className="text-xs text-slate-500">Every payment and expense across all projects</p>
       </div>
 
       {/* Filters + table */}

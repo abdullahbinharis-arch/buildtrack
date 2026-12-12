@@ -72,7 +72,7 @@ export function PaymentForm({ initial, showType = false, onSubmit, onCancel }: P
         <button
           type="submit"
           disabled={saving}
-          className="min-h-[44px] rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition-all hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-[40px] rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? 'Saving…' : initial ? 'Update' : 'Add'}
         </button>
@@ -80,7 +80,7 @@ export function PaymentForm({ initial, showType = false, onSubmit, onCancel }: P
           <button
             type="button"
             onClick={onCancel}
-            className="min-h-[44px] rounded-xl border border-white/80 bg-white/50 px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-white/70"
+            className="min-h-[40px] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
           >
             Cancel
           </button>

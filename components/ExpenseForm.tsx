@@ -60,13 +60,13 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
       </div>
       {showPaidToggle && (
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Payment</span>
-          <div className="flex rounded-xl bg-white/50 p-1 ring-1 ring-white/70 backdrop-blur-sm">
+          <span className="text-xs font-medium text-slate-500">Payment</span>
+          <div className="flex rounded-md border border-slate-200 bg-white p-0.5">
             <button
               type="button"
               onClick={() => setPaid(true)}
-              className={`min-h-[36px] rounded-lg px-4 text-sm font-semibold transition-colors ${
-                paid ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              className={`min-h-[32px] rounded px-3 text-xs font-medium transition-colors ${
+                paid ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'
               }`}
             >
               Paid
@@ -74,8 +74,8 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
             <button
               type="button"
               onClick={() => setPaid(false)}
-              className={`min-h-[36px] rounded-lg px-4 text-sm font-semibold transition-colors ${
-                !paid ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              className={`min-h-[32px] rounded px-3 text-xs font-medium transition-colors ${
+                !paid ? 'bg-amber-600 text-white' : 'text-slate-500 hover:text-slate-900'
               }`}
             >
               Credit (pay later)
@@ -87,7 +87,7 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
         <button
           type="submit"
           disabled={saving}
-          className="min-h-[44px] rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition-all hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-[40px] rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? 'Saving…' : initial ? 'Update' : 'Add'}
         </button>
@@ -95,7 +95,7 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
           <button
             type="button"
             onClick={onCancel}
-            className="min-h-[44px] rounded-xl border border-white/80 bg-white/50 px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-white/70"
+            className="min-h-[40px] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
           >
             Cancel
           </button>

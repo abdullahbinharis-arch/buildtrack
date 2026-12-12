@@ -494,9 +494,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
   const SummaryCard = ({
     label,
     value,
-    tone,
     valueTone,
-    icon: Icon,
   }: {
     label: string;
     value: string;
@@ -504,13 +502,6 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
     valueTone?: 'neutral' | 'success' | 'danger' | 'info' | 'warning';
     icon: React.ElementType;
   }) => {
-    const toneClasses = {
-      neutral: 'bg-slate-100/80 text-slate-500',
-      success: 'bg-slate-100/80 text-slate-500',
-      danger: 'bg-slate-100/80 text-slate-500',
-      info: 'bg-slate-100/80 text-slate-500',
-      warning: 'bg-slate-100/80 text-slate-500',
-    };
     const valueClasses = {
       neutral: 'text-slate-900',
       success: 'text-emerald-700',
@@ -519,14 +510,9 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
       warning: 'text-amber-700',
     };
     return (
-      <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-4 ring-1 ring-slate-200/70 transition-colors hover:bg-white/70">
-        <div className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ring-white/70 backdrop-blur-sm ${toneClasses[tone || 'neutral']}`}>
-          <Icon className="h-5 w-5" />
-        </div>
-        <div>
-          <p className="text-xs text-slate-500">{label}</p>
-          <p className={`text-lg font-bold ${valueClasses[valueTone || 'neutral']}`}>{value}</p>
-        </div>
+      <div className="bg-white px-4 py-3">
+        <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{label}</p>
+        <p className={`mt-1 text-lg font-semibold tabular-nums ${valueClasses[valueTone || 'neutral']}`}>{value}</p>
       </div>
     );
   };
@@ -666,40 +652,35 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
       </div>
 
       {/* Project header */}
-      <div className="relative rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80 sm:rounded-2xl sm:p-6">
+      <div className="relative rounded-lg bg-white p-4 ring-1 ring-slate-200 sm:p-5">
         <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-lg shadow-brand-500/25 sm:h-12 sm:w-12 sm:rounded-2xl">
-              <HardHat className="h-5 w-5 sm:h-6 sm:w-6" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-3xl">{project.name}</h1>
-                {project.archived ? (
-                  <Badge variant="neutral">Archived</Badge>
-                ) : (
-                  <Badge variant="info">Active</Badge>
-                )}
-              </div>
-              <p className="text-xs text-slate-500">Construction site financial overview</p>
-              {lastUpdated && (
-                <p className="mt-0.5 text-xs text-slate-400">
-                  Last activity: {formatDate(lastUpdated)}
-                </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-semibold tracking-tight text-slate-900">{project.name}</h1>
+              {project.archived ? (
+                <Badge variant="neutral">Archived</Badge>
+              ) : (
+                <Badge variant="neutral">Active</Badge>
               )}
             </div>
+            <p className="text-xs text-slate-500">Construction site financial overview</p>
+            {lastUpdated && (
+              <p className="mt-0.5 text-xs text-slate-400">
+                Last activity: {formatDate(lastUpdated)}
+              </p>
+            )}
           </div>
           <div className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none">
             <button
               onClick={() => setEditingProject(true)}
-              className="flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-white/80 bg-white/50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-white/70"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               <Pencil className="h-4 w-4" />
               Edit
             </button>
             <button
               onClick={handleToggleArchive}
-              className="flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-white/80 bg-white/50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-white/70"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               {project.archived ? (
                 <>
@@ -716,21 +697,21 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={importing}
-              className="flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-white/80 bg-white/50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-white/70 disabled:opacity-50"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
             >
               <Upload className="h-4 w-4" />
               {importing ? 'Importing…' : 'Import CSV'}
             </button>
             <button
               onClick={() => setReportRange({ from: '', to: '' })}
-              className="flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-white/80 bg-white/50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-white/70"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               <FileText className="h-4 w-4" />
               Report
             </button>
             <button
               onClick={handleExportExcel}
-              className="flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-white/80 bg-white/50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-white/70"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               <Download className="h-4 w-4" />
               Excel
@@ -744,14 +725,14 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
             />
             {/* As-of date filter — recomputes the summary cards using only transactions up to the chosen date */}
             <div
-              className={`flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors ${
+              className={`flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 transition-colors ${
                 asOfDate
-                  ? 'border-brand-200/80 bg-brand-50/70'
-                  : 'border-white/80 bg-white/50 hover:bg-white/70'
+                  ? 'border-slate-900 bg-slate-50'
+                  : 'border-slate-300 bg-white hover:bg-slate-50'
               }`}
             >
-              <CalendarDays className={`h-4 w-4 shrink-0 ${asOfDate ? 'text-brand-600' : 'text-slate-500'}`} />
-              <label htmlFor="as-of-date" className={`text-xs font-semibold ${asOfDate ? 'text-brand-700' : 'text-slate-600'}`}>
+              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+              <label htmlFor="as-of-date" className="text-xs font-medium text-slate-600">
                 As of
               </label>
               <input
@@ -759,13 +740,13 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                 type="date"
                 value={asOfDate}
                 onChange={(e) => setAsOfDate(e.target.value)}
-                className="w-[7.5rem] bg-transparent text-xs font-semibold text-slate-700 focus:outline-none"
+                className="w-[7.5rem] bg-transparent text-xs tabular-nums text-slate-700 focus:outline-none"
               />
               {asOfDate && (
                 <button
                   onClick={() => setAsOfDate('')}
                   aria-label="Clear as-of date"
-                  className="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-brand-500 transition-colors hover:bg-brand-100/80 hover:text-brand-700"
+                  className="-mr-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -773,7 +754,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
             </div>
             <button
               onClick={() => setDeleting({ type: 'project', id: project.id })}
-              className="flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-rose-200/80 bg-rose-50/50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 shadow-sm ring-1 ring-white/70 backdrop-blur-sm transition-colors hover:bg-rose-50/80"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50"
             >
               <Trash2 className="h-4 w-4" />
               Delete
@@ -783,13 +764,13 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
 
         {asOfDate && (
           <div className="mt-3 flex justify-end">
-            <span className="rounded-full bg-brand-600 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-white shadow-sm shadow-brand-500/25">
+            <span className="rounded-md bg-slate-900 px-2.5 py-1 text-[10px] font-medium tracking-wide text-white">
               Showing figures as of {formatDate(asOfDate)}
             </span>
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-6 sm:gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-3 xl:grid-cols-6">
           <SummaryCard label="Owner Direct" value={formatCurrency(stats.directCost)} icon={Receipt} />
           <SummaryCard label="Owner Payments Received" value={formatCurrency(received)} tone="success" icon={Wallet} />
           <SummaryCard label="Construction Cost" value={formatCurrency(constructionCost)} tone="danger" icon={Users} />
