@@ -37,7 +37,7 @@ export function ProjectForm({ onSubmit, onCancel, initial, submitLabel = 'Create
   return (
     <form onSubmit={handleSubmit} className="glass-strong space-y-4 p-6">
       <div className="flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-100/80 text-brand-600 ring-1 ring-white/70">
+        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-100 text-slate-600 ring-1 ring-slate-200">
           <HardHat className="h-4 w-4" />
         </div>
         <h3 className="text-lg font-semibold text-slate-900">{initial ? 'Edit Project' : 'New Project'}</h3>

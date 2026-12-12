@@ -23,8 +23,8 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-lg border border-slate-200 bg-white',
-        hover && 'transition-colors hover:border-slate-300',
+        'rounded-lg border border-slate-200/80 bg-white shadow-sm',
+        hover && 'transition-all duration-200 hover:-translate-y-px hover:border-slate-300 hover:shadow-md',
         paddings[padding],
         className
       )}

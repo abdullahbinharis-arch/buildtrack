@@ -68,7 +68,7 @@ export function DataTable<T extends DataTableRow>({
           {groupedRows.map((group) => (
             <div key={group.date || 'no-date'}>
               {group.date && (
-                <div className="sticky top-0 z-10 -mx-4 px-4 py-2 bg-white/80 backdrop-blur-xl border-b border-white/60">
+                <div className="sticky top-0 z-10 -mx-4 border-b border-slate-200 bg-slate-50 px-4 py-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     {formatDate(group.date)}
                   </span>
@@ -81,8 +81,8 @@ export function DataTable<T extends DataTableRow>({
                     data-txid={row.id}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
                     className={cn(
-                      'flex items-start gap-2 rounded-2xl bg-white/60 p-3 ring-1 ring-white/70 backdrop-blur-md transition-all hover:bg-white/80 min-h-[64px]',
-                      onRowClick && 'cursor-pointer hover:ring-brand-300 hover:shadow-md',
+                      'flex items-start gap-2 rounded-lg border border-slate-200/80 bg-white p-3 shadow-sm transition-all min-h-[64px]',
+                      onRowClick && 'cursor-pointer hover:border-slate-300 hover:shadow-md',
                       getCardClassName?.(row)
                     )}
                   >
@@ -117,7 +117,7 @@ export function DataTable<T extends DataTableRow>({
             </div>
           ))}
           {rows.length === 0 && (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/80 bg-white/40 p-8 text-center backdrop-blur-xl">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center">
               <p className="text-sm font-medium text-slate-500">No transactions found</p>
             </div>
           )}
@@ -137,7 +137,7 @@ export function DataTable<T extends DataTableRow>({
                         {c.label}
                       </th>
                     ))}
-                    {(onEdit || onDelete) && <th className="sticky right-0 whitespace-nowrap rounded-tr-2xl bg-white/60 text-right">Actions</th>}
+                    {(onEdit || onDelete) && <th className="sticky right-0 whitespace-nowrap bg-white text-right">Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -154,7 +154,7 @@ export function DataTable<T extends DataTableRow>({
                         </td>
                       ))}
                       {(onEdit || onDelete) && (
-                        <td className="sticky right-0 bg-white/60 text-right">
+                        <td className="sticky right-0 bg-white text-right">
                           <div className="flex justify-end gap-1">
                             {onEdit && (
                               <button

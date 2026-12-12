@@ -209,7 +209,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
 
   /* Amber "Credit" pill shown on unpaid bill rows. */
   const CreditBadge = () => (
-    <span className="ml-2 inline-flex items-center rounded-full bg-amber-100/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 ring-1 ring-white/60">
+    <span className="ml-2 inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 ring-1 ring-amber-200">
       Credit
     </span>
   );
@@ -243,7 +243,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
   }, [project]);
 
   const DuplicateBadge = () => (
-    <span className="ml-2 inline-flex items-center rounded-full bg-amber-100/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 ring-1 ring-white/60">
+    <span className="ml-2 inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 ring-1 ring-amber-200">
       Possible duplicate
     </span>
   );
@@ -518,7 +518,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
   };
 
   const TabTotal = ({ category, value }: { category: CategoryKey; value: number }) => (
-    <div className="flex shrink-0 items-baseline gap-2 rounded-xl bg-white/50 px-3 py-2 ring-1 ring-white/70 backdrop-blur-sm">
+    <div className="flex shrink-0 items-baseline gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5">
       <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Total</span>
       <span className={`text-lg font-bold ${CATEGORY_STYLES[category].amountClass}`}>{formatCurrency(value)}</span>
     </div>
@@ -673,14 +673,14 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
           <div className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none">
             <button
               onClick={() => setEditingProject(true)}
-              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-all hover:border-slate-400 hover:bg-slate-50"
             >
               <Pencil className="h-4 w-4" />
               Edit
             </button>
             <button
               onClick={handleToggleArchive}
-              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-all hover:border-slate-400 hover:bg-slate-50"
             >
               {project.archived ? (
                 <>
@@ -697,21 +697,21 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={importing}
-              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-all hover:border-slate-400 hover:bg-slate-50 disabled:opacity-50"
             >
               <Upload className="h-4 w-4" />
               {importing ? 'Importing…' : 'Import CSV'}
             </button>
             <button
               onClick={() => setReportRange({ from: '', to: '' })}
-              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-all hover:border-slate-400 hover:bg-slate-50"
             >
               <FileText className="h-4 w-4" />
               Report
             </button>
             <button
               onClick={handleExportExcel}
-              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              className="flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-all hover:border-slate-400 hover:bg-slate-50"
             >
               <Download className="h-4 w-4" />
               Excel
@@ -770,7 +770,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200/80 bg-slate-200 shadow-sm sm:grid-cols-3 xl:grid-cols-6">
           <SummaryCard label="Owner Direct" value={formatCurrency(stats.directCost)} icon={Receipt} />
           <SummaryCard label="Owner Payments Received" value={formatCurrency(received)} tone="success" icon={Wallet} />
           <SummaryCard label="Construction Cost" value={formatCurrency(constructionCost)} tone="danger" icon={Users} />
@@ -1279,7 +1279,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                     type="date"
                     value={reportRange.from}
                     onChange={(e) => setReportRange({ ...reportRange, from: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200/80 bg-white/85 px-3 py-2 text-sm text-slate-900 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-400"
                   />
                 </div>
                 <div>
@@ -1289,7 +1289,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                     type="date"
                     value={reportRange.to}
                     onChange={(e) => setReportRange({ ...reportRange, to: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-200/80 bg-white/85 px-3 py-2 text-sm text-slate-900 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-400"
                   />
                 </div>
               </div>
@@ -1305,7 +1305,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                 </button>
                 <button
                   onClick={() => setReportRange(null)}
-                  className="flex h-10 flex-1 items-center justify-center rounded-xl border border-white/80 bg-white/50 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-white/70 transition-colors hover:bg-white/70"
+                  className="flex h-10 flex-1 items-center justify-center rounded-md border border-slate-300 bg-white text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
                 >
                   Cancel
                 </button>
