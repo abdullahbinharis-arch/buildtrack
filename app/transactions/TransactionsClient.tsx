@@ -100,7 +100,7 @@ export default function TransactionsClient() {
       <div className="mb-3 flex items-center gap-1">
         <button
           onClick={() => router.push('/')}
-          className="flex min-h-[44px] items-center gap-1.5 pl-0 text-sm font-medium text-slate-500 transition-colors hover:text-brand-600"
+          className="flex min-h-[44px] items-center gap-1.5 pl-0 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900"
         >
           <ArrowLeft className="h-4 w-4" />
           Back
