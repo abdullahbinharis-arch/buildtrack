@@ -29,13 +29,16 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit) {
 export async function apiMutation(input: RequestInfo | URL, init?: RequestInit) {
   const res = await apiFetch(input, init);
   if (!res.ok) {
-    let data: { error?: string } = {};
+    let data: unknown = null;
     try {
       data = await res.json();
     } catch {
       // Use the readable fallback when an upstream response is not JSON.
     }
-    throw new Error(data.error || 'Request failed');
+    const error = data !== null && typeof data === 'object'
+      ? (data as Record<string, unknown>).error
+      : null;
+    throw new Error(typeof error === 'string' && error.trim() ? error : 'Request failed');
   }
   return res;
 }

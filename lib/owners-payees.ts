@@ -71,8 +71,8 @@ export function initialOwnerId(owners: OwnerOption[], current: string | null | u
 }
 
 export function ownerSelectionError(owners: OwnerOption[], ownerId: string | null | undefined): string | null {
-  if (owners.length === 0) return null;
   if (ownerId && !owners.some(o => o.id === ownerId)) return 'Selected owner does not belong to this project';
+  if (owners.length === 0) return null;
   if (owners.length > 1 && !ownerId) return 'Select the owner who made this payment';
   return null;
 }

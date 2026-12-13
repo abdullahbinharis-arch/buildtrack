@@ -214,6 +214,63 @@ test('owner payment POST routes retain unassigned legacy payments when a project
   }
 });
 
+test('owner payment POST routes reject supplied owner IDs when the project has no owners', async () => {
+  for (const config of routes) {
+    let creates = 0;
+    const route = loadRoute(config.createPath, {
+      projectOwner: { findMany: async () => [] },
+      [config.model]: {
+        create: async () => {
+          creates += 1;
+          return {};
+        },
+      },
+    });
+
+    for (const ownerId of ['outside', 'nonexistent']) {
+      const response = await route.POST(jsonRequest('http://localhost/api/projects/p1', 'POST', {
+        amount: 75,
+        date: '2026-12-13',
+        owner_id: ownerId,
+        ...config.extra,
+      }), { params: { id: 'p1' } });
+
+      assert.equal(response.status, 400, `${config.name}: ${ownerId}`);
+      assert.match(response.body.error, /belong to this project/);
+    }
+    assert.equal(creates, 0, config.name);
+  }
+});
+
+test('owner payment PUT routes reject supplied owner IDs when the project has no owners', async () => {
+  for (const config of routes) {
+    let updates = 0;
+    const route = loadRoute(config.updatePath, {
+      projectOwner: { findMany: async () => [] },
+      [config.model]: {
+        findFirst: async () => ({ id: config.transactionId, project_id: 'p1' }),
+        update: async () => {
+          updates += 1;
+          return {};
+        },
+      },
+    });
+
+    for (const ownerId of ['outside', 'nonexistent']) {
+      const response = await route.PUT(jsonRequest('http://localhost/api/projects/p1', 'PUT', {
+        amount: 100,
+        date: '2026-12-13',
+        owner_id: ownerId,
+        ...config.extra,
+      }), { params: config.params });
+
+      assert.equal(response.status, 400, `${config.name}: ${ownerId}`);
+      assert.match(response.body.error, /belong to this project/);
+    }
+    assert.equal(updates, 0, config.name);
+  }
+});
+
 test('owner payment PUT routes validate input and project-owned owners before updates', async () => {
   for (const config of routes) {
     let updates = 0;

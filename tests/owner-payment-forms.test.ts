@@ -99,6 +99,13 @@ test('ExpenseForm applies owner defaults and preserves edit attribution', () => 
     initial: { amount: 100, date: '2026-12-13', owner_id: 'o2' },
   });
   assertSelected(selected, 'o2');
+
+  const unassigned = render(ExpenseForm, {
+    owners: [owners[0]],
+    hideDescription: true,
+    initial: { amount: 100, date: '2026-12-13', owner_id: null },
+  });
+  assertSelected(unassigned, '');
 });
 
 test('owner selectors are omitted for legacy projects without owners', () => {

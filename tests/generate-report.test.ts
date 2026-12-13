@@ -321,3 +321,34 @@ test('transaction tables attribute multiple owners and long payees without losin
   assert.match(subcontractorPage, /Labour\+Material/);
   assert.doesNotMatch(pdf, /\[object Object\]/);
 });
+
+test('PDF transaction tables never stringify null or omitted relations', () => {
+  const data = emptyProject();
+  data.owner_payments = [
+    { id: 'p-null', date: '2026-12-01', amount: 100, owner: null },
+    { id: 'p-omitted', date: '2026-12-02', amount: 200 },
+  ];
+  data.owner_direct_payments = [
+    { id: 'd-null', date: '2026-12-01', amount: 100, description: 'Null owner', owner: null },
+    { id: 'd-omitted', date: '2026-12-02', amount: 200, description: 'Omitted owner' },
+  ];
+  data.subcontractor_payments = [
+    { id: 's-null', date: '2026-12-01', amount: 100, type: 'Labour', description: 'Null vendor', vendor: null },
+    { id: 's-omitted', date: '2026-12-02', amount: 200, type: 'Labour', description: 'Omitted vendor' },
+  ];
+  data.material_expenses = [
+    { id: 'm-null', date: '2026-12-01', amount: 100, description: 'Null vendor', vendor: null },
+    { id: 'm-omitted', date: '2026-12-02', amount: 200, description: 'Omitted vendor' },
+  ];
+  data.miscellaneous_expenses = [
+    { id: 'x-null', date: '2026-12-01', amount: 100, description: 'Null vendor', vendor: null },
+    { id: 'x-omitted', date: '2026-12-02', amount: 200, description: 'Omitted vendor' },
+  ];
+
+  const pdf = generateProjectReport(data).output();
+
+  assert.match(pdf, /Payments Received/);
+  assert.match(pdf, /Subcontractor Payments/);
+  assert.match(pdf, /Miscellaneous Expenses/);
+  assert.doesNotMatch(pdf, /\[object Object\]/);
+});

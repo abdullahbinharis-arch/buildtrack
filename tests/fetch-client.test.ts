@@ -48,6 +48,45 @@ test('apiMutation uses a readable fallback when the error body has no message', 
   await assert.rejects(apiMutation('/api/projects', { method: 'POST' }), /Request failed/);
 });
 
+test('apiMutation uses a readable fallback for null and primitive JSON error bodies', async (t) => {
+  for (const body of [null, 'Unavailable', 42, true, ['failure']]) {
+    await t.test(JSON.stringify(body), async (t) => {
+      stubFetch(t, Response.json(body, { status: 400 }));
+      await assert.rejects(
+        apiMutation('/api/projects', { method: 'POST' }),
+        (error: unknown) => {
+          assert.ok(error instanceof Error);
+          assert.equal(error.message, 'Request failed');
+          return true;
+        },
+      );
+    });
+  }
+});
+
+test('apiMutation uses a readable fallback for blank error messages', async (t) => {
+  for (const error of ['', '   ']) {
+    await t.test(JSON.stringify(error), async (t) => {
+      stubFetch(t, Response.json({ error }, { status: 400 }));
+      await assert.rejects(apiMutation('/api/projects', { method: 'POST' }), {
+        name: 'Error',
+        message: 'Request failed',
+      });
+    });
+  }
+});
+
+test('apiMutation uses a readable fallback for malformed error bodies', async (t) => {
+  stubFetch(t, new Response('<html>Bad gateway</html>', {
+    status: 502,
+    headers: { 'Content-Type': 'text/html' },
+  }));
+  await assert.rejects(apiMutation('/api/projects', { method: 'POST' }), {
+    name: 'Error',
+    message: 'Request failed',
+  });
+});
+
 test('apiFetch read behavior remains unchanged for non-OK responses', async (t) => {
   const response = Response.json({ error: 'Not found' }, { status: 404 });
   stubFetch(t, response);

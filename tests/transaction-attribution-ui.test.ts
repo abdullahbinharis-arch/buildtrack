@@ -11,6 +11,7 @@ import ts from 'typescript';
 const nativeRequire = createRequire(import.meta.url);
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const moduleCache = new Map<string, any>();
+let transactionRenderState: { rows: any[]; search: string } | null = null;
 
 function loadModule(file: string): any {
   if (moduleCache.has(file)) return moduleCache.get(file);
@@ -27,6 +28,19 @@ function loadModule(file: string): any {
   moduleCache.set(file, loaded.exports);
   const requireModule = (id: string) => {
     if (id === 'next/navigation') return { useRouter: () => ({ push: () => {} }) };
+    if (id === 'react' && file.endsWith('TransactionsClient.tsx') && transactionRenderState) {
+      const react = nativeRequire(id);
+      const state = transactionRenderState;
+      let stateIndex = 0;
+      return {
+        ...react,
+        useState: (initial: unknown) => {
+          const index = stateIndex++;
+          const value = index === 0 ? state.rows : index === 1 ? false : index === 4 ? state.search : initial;
+          return [value, () => {}];
+        },
+      };
+    }
     if (!id.startsWith('.') && !id.startsWith('@/')) return nativeRequire(id);
     const base = id.startsWith('@/')
       ? resolve(projectRoot, id.slice(2))
@@ -84,6 +98,37 @@ test('global All Transactions renders attribution column, mobile card, fallback,
   }));
   assert.match(legacyCard, /Owner \/ Payee:/);
   assert.match(legacyCard, /—/);
+});
+
+test('global desktop rows and search use populated owner attribution', () => {
+  transactionRenderState = {
+    rows: [
+      transactionRow(),
+      transactionRow({
+        id: 'transaction-2',
+        category: 'Owner Direct',
+        owner_id: 'owner-2',
+        owner_name: 'Joseph',
+        attribution: 'Joseph',
+      }),
+    ],
+    search: 'Asha',
+  };
+  moduleCache.clear();
+  try {
+    const populatedTransactions = loadModule(fileURLToPath(new URL('../app/transactions/TransactionsClient.tsx', import.meta.url)));
+    const page = renderToStaticMarkup(createElement(populatedTransactions.default));
+
+    assert.match(page, /value="Asha"/);
+    assert.match(page, /1 entries/);
+    assert.match(page, /<td[^>]*>Asha<\/td>/);
+    assert.match(page, /Owner \/ Payee: Asha/);
+    assert.doesNotMatch(page, />Joseph</);
+    assert.doesNotMatch(page, /\[object Object\]/);
+  } finally {
+    transactionRenderState = null;
+    moduleCache.clear();
+  }
 });
 
 test('project All Transactions renders the same normalized attribution on desktop rows and mobile cards', () => {
