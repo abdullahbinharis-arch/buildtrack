@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Input } from './ui/Input';
 import { Select } from './ui/Select';
 import { apiFetch } from '@/lib/fetch-client';
+import { initialOwnerId, ownerSelectionError, type OwnerOption } from '@/lib/owners-payees';
 
 export interface ExpenseFormData {
   amount: number;
@@ -9,6 +10,7 @@ export interface ExpenseFormData {
   description?: string | null;
   paid?: boolean;
   vendor_id?: string | null;
+  owner_id?: string | null;
 }
 
 export interface ExpenseFormInput {
@@ -17,10 +19,12 @@ export interface ExpenseFormInput {
   description?: string | null;
   paid?: boolean | null;
   vendor_id?: string | null;
+  owner_id?: string | null;
 }
 
 interface ExpenseFormProps {
   initial?: ExpenseFormInput | null;
+  owners?: OwnerOption[];
   onSubmit: (data: ExpenseFormData) => void | Promise<void>;
   onCancel?: () => void;
   hideDescription?: boolean;
@@ -30,7 +34,7 @@ interface ExpenseFormProps {
   showVendorSelect?: boolean;
 }
 
-export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, showPaidToggle, showVendorSelect }: ExpenseFormProps) {
+export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDescription, showPaidToggle, showVendorSelect }: ExpenseFormProps) {
   const [amount, setAmount] = useState<string | number>(initial?.amount ?? '');
   const [date, setDate] = useState<string>(
     initial?.date ? new Date(initial.date).toISOString().split('T')[0] : ''
@@ -38,8 +42,10 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
   const [description, setDescription] = useState<string>(initial?.description ?? '');
   const [paid, setPaid] = useState<boolean>(initial?.paid ?? true);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [vendorId, setVendorId] = useState<string>(initial?.vendor_id ?? '');
   const [vendors, setVendors] = useState<{ id: string; name: string }[]>([]);
+  const [ownerId, setOwnerId] = useState(() => initialOwnerId(owners, initial?.owner_id, Boolean(initial)));
 
   useEffect(() => {
     if (!showVendorSelect) return;
@@ -52,6 +58,12 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
+    setError(null);
+    const ownerError = ownerSelectionError(owners, ownerId || null);
+    if (ownerError) {
+      setError(ownerError);
+      return;
+    }
     setSaving(true);
     try {
       await onSubmit({
@@ -60,7 +72,10 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
         description: hideDescription ? undefined : description,
         paid: showPaidToggle ? paid : undefined,
         vendor_id: showVendorSelect ? (vendorId || null) : undefined,
+        owner_id: owners.length > 0 ? (ownerId || null) : undefined,
       });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -73,6 +88,14 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
         <Input type="number" label="Amount" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         {!hideDescription && (
           <Input label="Description" placeholder="What was purchased?" value={description} onChange={(e) => setDescription(e.target.value)} />
+        )}
+        {owners.length > 0 && (
+          <Select label="Owner" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} required={owners.length > 1}>
+            <option value="">Select owner</option>
+            {owners.map((owner) => (
+              <option key={owner.id} value={owner.id}>{owner.name}</option>
+            ))}
+          </Select>
         )}
         {showVendorSelect && (
           <Select label="Vendor (optional)" value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
@@ -108,6 +131,7 @@ export function ExpenseForm({ initial, onSubmit, onCancel, hideDescription, show
           </div>
         </div>
       )}
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button
           type="submit"

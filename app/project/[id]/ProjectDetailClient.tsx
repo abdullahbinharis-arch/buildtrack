@@ -13,12 +13,12 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
 import { CATEGORY_STYLES, categoryBadgeClass, type CategoryKey } from '@/lib/category-styles';
-import { findDuplicateIds, findDuplicateMatch } from '@/lib/find-duplicates';
+import { findDuplicateIds, submitWithDuplicateCheck } from '@/lib/find-duplicates';
 import { DuplicateConfirm } from '@/components/DuplicateConfirm';
 import { apiFetch, apiMutation } from '@/lib/fetch-client';
 import { generateProjectReport } from '@/lib/generate-report';
 import { computeProjectStats } from '@/lib/project-stats';
-import type { ProjectOwnerRow } from '@/lib/owners-payees';
+import { ownerDisplayName, type ProjectOwnerRow } from '@/lib/owners-payees';
 import {
   ArrowLeft,
   Trash2,
@@ -357,6 +357,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
   const [pendingDuplicate, setPendingDuplicate] = useState<{
     message: string;
     proceed: () => void;
+    cancel: () => void;
   } | null>(null);
 
   /* Entry-time duplicate check: warns before saving a same-amount entry dated within 3 days of an existing one (same category). */
@@ -364,25 +365,20 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
     rows: { id: string; date: string; amount: number }[],
     data: { date: string; amount: number },
     doSubmit: () => Promise<void>
-  ): Promise<void> => {
-    const match = findDuplicateMatch(rows, data, editing?.id);
-    if (!match) {
-      return doSubmit();
-    }
+  ): Promise<void> => submitWithDuplicateCheck(rows, data, editing?.id, doSubmit, (match, actions) => {
     setPendingDuplicate({
       message: `${formatCurrency(data.amount)} was already recorded on ${formatDate(match.date)}. Add anyway?`,
-      proceed: () => void doSubmit(),
+      ...actions,
     });
-    return Promise.resolve();
-  };
+  });
 
   const submitOwner = async (data: PaymentFormData) => {
     await checkDuplicateAndSubmit(project.owner_payments, data, async () => {
-      const base = { amount: data.amount, date: data.date };
+      const base = { amount: data.amount, date: data.date, owner_id: data.owner_id };
       const url = editing
         ? `/api/projects/${project.id}/owner-payments/${editing.id}`
         : `/api/projects/${project.id}/owner-payments`;
-      await apiFetch(url, {
+      await apiMutation(url, {
         method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(base),
@@ -399,7 +395,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
       const url = editing
         ? `/api/projects/${project.id}/owner-direct-payments/${editing.id}`
         : `/api/projects/${project.id}/owner-direct-payments`;
-      await apiFetch(url, {
+      await apiMutation(url, {
         method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -845,12 +841,14 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
               <PaymentForm
                 key={editing?.id || 'owner-new-' + formKey}
                 initial={editing as OwnerPaymentRow | undefined}
+                owners={project.owners}
                 onSubmit={submitOwner}
                 onCancel={editing ? () => setEditing(null) : undefined}
               />
               <DataTable
                 columns={[
                   { key: 'date', label: 'Date', render: dateCell },
+                  { key: 'owner', label: 'Owner', render: (r) => ownerDisplayName(r.owner) },
                   { key: 'amount', label: 'Amount', render: (r) => <AmountCell category="Owner Payment" row={r} /> },
                 ]}
                 rows={project.owner_payments}
@@ -866,6 +864,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                       </span>
                       <span className="text-xs text-slate-500">{formatDate(row.date)}</span>
                     </div>
+                    <p className="mb-1 text-sm text-slate-600">Owner: {ownerDisplayName(row.owner)}</p>
                     <p className={`text-lg font-bold ${CATEGORY_STYLES['Owner Payment'].amountClass}`}>
                       {CATEGORY_STYLES['Owner Payment'].sign} {formatCurrency(row.amount)}
                       {dupIds.has(row.id) && <DuplicateBadge />}
@@ -889,6 +888,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
               <ExpenseForm
                 key={editing?.id || 'owner-direct-new-' + formKey}
                 initial={editing as OwnerDirectPaymentRow | undefined}
+                owners={project.owners}
                 onSubmit={submitOwnerDirect}
                 onCancel={editing ? () => setEditing(null) : undefined}
               />
@@ -896,6 +896,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                 columns={[
                   { key: 'date', label: 'Date', render: dateCell },
                   { key: 'description', label: 'Description' },
+                  { key: 'owner', label: 'Owner', render: (r) => ownerDisplayName(r.owner) },
                   { key: 'amount', label: 'Amount', render: (r) => <AmountCell category="Owner Direct" row={r} /> },
                 ]}
                 rows={project.owner_direct_payments}
@@ -914,6 +915,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                     {row.description && (
                       <p className="mb-1 truncate text-sm text-slate-600">{row.description}</p>
                     )}
+                    <p className="mb-1 text-sm text-slate-600">Owner: {ownerDisplayName(row.owner)}</p>
                     <p className={`text-lg font-bold ${CATEGORY_STYLES['Owner Direct'].amountClass}`}>
                       {CATEGORY_STYLES['Owner Direct'].sign} {formatCurrency(row.amount)}
                       {dupIds.has(row.id) && <DuplicateBadge />}
@@ -1334,7 +1336,11 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
             setPendingDuplicate(null);
             proceed();
           }}
-          onCancel={() => setPendingDuplicate(null)}
+          onCancel={() => {
+            const cancel = pendingDuplicate.cancel;
+            setPendingDuplicate(null);
+            cancel();
+          }}
         />
       )}
       {deleting?.type === 'project' && (

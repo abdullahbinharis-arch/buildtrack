@@ -57,3 +57,25 @@ export function findDuplicateMatch(
     ) ?? null
   );
 }
+
+export function submitWithDuplicateCheck(
+  rows: DuplicateCheckRow[],
+  candidate: { date: string; amount: number },
+  excludeId: string | undefined,
+  doSubmit: () => Promise<void>,
+  onDuplicate: (
+    match: DuplicateCheckRow,
+    actions: { proceed: () => void; cancel: () => void },
+  ) => void,
+): Promise<void> {
+  const match = findDuplicateMatch(rows, candidate, excludeId);
+  if (!match) return doSubmit();
+  return new Promise((resolve, reject) => {
+    onDuplicate(match, {
+      proceed: () => {
+        Promise.resolve().then(doSubmit).then(resolve, reject);
+      },
+      cancel: resolve,
+    });
+  });
+}

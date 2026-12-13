@@ -11,6 +11,10 @@ export interface ProjectOwnerRow {
 }
 export interface VendorOption { id: string; name: string; kind: VendorKind }
 
+export function ownerDisplayName(owner: Pick<OwnerOption, 'name'> | null | undefined): string {
+  return owner?.name ?? '—';
+}
+
 export function initialOwnerId(owners: OwnerOption[], current: string | null | undefined, editing: boolean): string {
   if (editing) return current ?? '';
   return owners.length === 1 ? owners[0].id : '';

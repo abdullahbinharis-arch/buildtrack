@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  initialOwnerId, ownerSelectionError, vendorSelectionError, visibleVendors,
+  initialOwnerId, ownerDisplayName, ownerSelectionError, vendorSelectionError, visibleVendors,
 } from '../lib/owners-payees.ts';
 
 const owners = [{ id: 'o1', name: 'Asha' }, { id: 'o2', name: 'Joseph' }];
+
+test('owner display preserves names and marks legacy unassigned rows', () => {
+  assert.equal(ownerDisplayName(owners[0]), 'Asha');
+  assert.equal(ownerDisplayName(null), '—');
+  assert.equal(ownerDisplayName(undefined), '—');
+});
 
 test('sole-owner default and multi-owner choice', () => {
   assert.equal(initialOwnerId([owners[0]], null, false), 'o1');
