@@ -158,3 +158,101 @@ test('footer reserves measurable space between long project names and page numbe
     `left footer ends at ${leftFooterRight} mm; page number starts at ${pageNumberLeft} mm`,
   );
 });
+
+test('near-bottom table heading, header, and wrapped first row stay on the same page', () => {
+  const data = emptyProject();
+  data.owner_payments = [{ id: 'p1', date: '2026-12-01', amount: 1000 }];
+  data.owner_direct_payments = [{ id: 'd1', date: '2026-12-01', amount: 100, description: 'Direct payment' }];
+  data.subcontractor_payments = [{ id: 's1', date: '2026-12-01', amount: 100, type: 'Labor', description: 'Labor payment' }];
+  data.material_expenses = [{ id: 'm1', date: '2026-12-01', amount: 100, description: 'Material payment' }];
+  data.miscellaneous_expenses = Array.from({ length: 12 }, (_, index) => ({
+    id: `x${index}`,
+    date: '2026-12-01',
+    amount: 100,
+    description: `Miscellaneous payment ${index}`,
+  }));
+  data.commission_payouts = [{
+    id: 'c1',
+    date: '2026-12-01',
+    amount: 100,
+    description: 'BOUNDARYROW ' + 'wrapped commission detail '.repeat(12),
+  }];
+
+  const doc = generateProjectReport(data);
+  const pages = doc.internal.pages.slice(1).map((page: string[]) => page.join('\n'));
+  const headingPage = pages.findIndex((page: string) => page.includes('(Commission Payouts) Tj'));
+  const firstRowPage = pages.findIndex((page: string) => page.includes('BOUNDARYROW'));
+
+  assert.ok(headingPage >= 0, 'commission heading should be rendered');
+  assert.ok(firstRowPage >= 0, 'wrapped first row should be rendered');
+  assert.match(pages[headingPage], /\(Description\) Tj/);
+  assert.match(pages[firstRowPage], /\(Description\) Tj/);
+  assert.equal(firstRowPage, headingPage, 'heading, table header, and first row must move as one block');
+});
+
+function renderedTitleLines(doc: ReturnType<typeof generateProjectReport>): string[] {
+  const page = doc.internal.pages[1].join('\n');
+  const lines = Array.from(page.matchAll(/\(([^)\n]*)\) Tj/g), (match) => match[1]);
+  const labelIndex = lines.indexOf('PROJECT FINANCIAL REPORT');
+  const generatedIndex = lines.findIndex((line) => line.startsWith('Generated:'));
+  assert.ok(labelIndex >= 0 && generatedIndex > labelIndex, 'title boundaries should be rendered');
+  return lines.slice(labelIndex + 1, generatedIndex);
+}
+
+test('extreme project names use at most three title lines without changing normal names', () => {
+  const normalLines = renderedTitleLines(generateProjectReport(emptyProject()));
+  assert.deepEqual(normalLines, ['Akshaya Raha']);
+
+  const doc = generateProjectReport(emptyProject('Extreme project name '.repeat(80).trim()));
+  const titleLines = renderedTitleLines(doc);
+  assert.ok(titleLines.length <= 3, `expected at most three title lines, received ${titleLines.length}`);
+  assert.ok(titleLines.at(-1)?.endsWith('...'), 'only a truncated title should end in an ellipsis');
+
+  const firstPage = doc.internal.pages[1].join('\n');
+  const breakdownPosition = firstPage.match(/-?[\d.]+ (-?[\d.]+) Td\n\(Cost Breakdown\) Tj/);
+  assert.ok(breakdownPosition, 'cost breakdown should be rendered on the first page');
+  const breakdownY = Number(breakdownPosition[1]);
+  assert.ok(breakdownY >= 0 && breakdownY <= doc.internal.pageSize.getHeight() * doc.internal.scaleFactor);
+});
+
+test('summary cells grow around wrapped values and advance following content by their actual height', () => {
+  const data = emptyProject();
+  data.owner_direct_payments = [{ id: 'd1', date: '2026-12-01', amount: 1e22, description: 'Very large value' }];
+  const doc = generateProjectReport(data);
+  const firstPage = doc.internal.pages[1].join('\n');
+  const scaleFactor = doc.internal.scaleFactor;
+  const cellWidth = (doc.internal.pageSize.getWidth() - 28) / 6;
+  const expectedValue = 'Rs.' + Math.round(1e22).toLocaleString('en-IN');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  const expectedLines = doc.splitTextToSize(expectedValue, cellWidth - 4);
+  assert.ok(expectedLines.length >= 3, 'fixture should wrap to at least three value lines');
+
+  const cellMatch = firstPage.match(/-?[\d.]+ (-?[\d.]+) -?[\d.]+ (-?[\d.]+) re\nB/);
+  assert.ok(cellMatch, 'first summary cell should be rendered');
+  const cellTop = Number(cellMatch[1]);
+  const cellBottom = cellTop + Number(cellMatch[2]);
+  const valueBlock = firstPage.split('BT').find((block) => {
+    const position = block.match(/(-?[\d.]+) (-?[\d.]+) Td/);
+    return block.includes('/F2 9 Tf') && position && Math.abs(Number(position[1]) - 16 * scaleFactor) < 0.01;
+  });
+  assert.ok(valueBlock, 'first summary value block should be rendered');
+  const renderedLines = Array.from(valueBlock.matchAll(/\(([^)\n]*)\) Tj/g), (match) => match[1]);
+  assert.deepEqual(renderedLines, expectedLines);
+  const firstLineY = Number(valueBlock.match(/-?[\d.]+ (-?[\d.]+) Td/)?.[1]);
+  const leading = Number(valueBlock.match(/([\d.]+) TL/)?.[1]);
+
+  renderedLines.forEach((line, index) => {
+    const lineY = firstLineY - index * leading;
+    assert.ok(
+      lineY <= cellTop && lineY >= cellBottom,
+      `value line ${line} at ${lineY} escapes cell bottom ${cellBottom}`,
+    );
+  });
+
+  const breakdownPosition = firstPage.match(/-?[\d.]+ (-?[\d.]+) Td\n\(Cost Breakdown\) Tj/);
+  assert.ok(breakdownPosition, 'cost breakdown should follow the summary');
+  const breakdownY = Number(breakdownPosition[1]);
+  assert.ok(Math.abs(cellBottom - breakdownY - 10 * scaleFactor) < 0.01);
+});

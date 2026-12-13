@@ -91,7 +91,15 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
   doc.setTextColor(...REPORT_THEME.section);
-  const titleLines = doc.splitTextToSize(data.name, contentWidth);
+  const wrappedTitleLines = doc.splitTextToSize(data.name, contentWidth);
+  const titleLines = wrappedTitleLines.slice(0, 3);
+  if (wrappedTitleLines.length > 3) {
+    let lastLine = titleLines[2].trimEnd();
+    while (lastLine && doc.getTextWidth(lastLine + '...') > contentWidth) {
+      lastLine = lastLine.slice(0, -1).trimEnd();
+    }
+    titleLines[2] = lastLine + '...';
+  }
   doc.text(titleLines, margin, 39);
 
   const metadataY = 49 + (titleLines.length - 1) * 8;
@@ -111,8 +119,23 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
 
   function drawSummary(items: ReportSummaryItem[], startY: number): number {
     const cellWidth = contentWidth / items.length;
-    const cellHeight = 26;
-    items.forEach((item, index) => {
+    const cells = items.map((item) => {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5);
+      const labels = doc.splitTextToSize(item.label.toUpperCase(), cellWidth - 4);
+      const labelLineHeight = doc.getLineHeight() / doc.internal.scaleFactor;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      const values = doc.splitTextToSize(item.value, cellWidth - 4);
+      const valueLineHeight = doc.getLineHeight() / doc.internal.scaleFactor;
+      const valueY = Math.max(19, 5 + labels.length * labelLineHeight + 3);
+      return { item, labels, values, valueY, valueLineHeight };
+    });
+    const cellHeight = Math.max(26, ...cells.map((cell) =>
+      cell.valueY + (cell.values.length - 1) * cell.valueLineHeight + 3
+    ));
+
+    cells.forEach((cell, index) => {
       const x = margin + index * cellWidth;
       doc.setFillColor(255, 255, 255);
       doc.setDrawColor(...REPORT_THEME.border);
@@ -121,14 +144,12 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(6.5);
       doc.setTextColor(...REPORT_THEME.muted);
-      const labels = doc.splitTextToSize(item.label.toUpperCase(), cellWidth - 4);
-      doc.text(labels, x + 2, startY + 5);
+      doc.text(cell.labels, x + 2, startY + 5);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
-      const color = item.tone === 'neutral' ? REPORT_THEME.section : REPORT_THEME[item.tone];
+      const color = cell.item.tone === 'neutral' ? REPORT_THEME.section : REPORT_THEME[cell.item.tone];
       doc.setTextColor(...([...color] as [number, number, number]));
-      const value = doc.splitTextToSize(item.value, cellWidth - 4);
-      doc.text(value, x + 2, startY + 19);
+      doc.text(cell.values, x + 2, startY + cell.valueY);
     });
     return startY + cellHeight + 10;
   }
@@ -203,7 +224,32 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
     incomeCol: boolean,
   ) {
     if (rows.length === 0) return;
-    if (tableY + 22 > doc.internal.pageSize.getHeight() - 18) {
+
+    const head = ['Date', 'Type', 'Description', 'Amount'];
+    const body = rows.map((r) => [
+      pdfDate(r.date),
+      r.type || '',
+      r.description || '',
+      pdfCurrency(r.amount),
+    ]);
+    const columnWidths = [25, 27, contentWidth - 81, 29];
+    const scaleFactor = doc.internal.scaleFactor;
+    const lineHeightFactor = doc.getLineHeightFactor();
+    const headerHeight = Math.max(...head.map((label, index) => {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      const lines = doc.splitTextToSize(label, columnWidths[index] - 5 + 1 / scaleFactor, { fontSize: 7.5 });
+      return lines.length * (7.5 / scaleFactor) * lineHeightFactor + 6;
+    }));
+    const firstRowHeight = Math.max(...body[0].map((value, index) => {
+      doc.setFont('helvetica', index === 3 ? 'bold' : 'normal');
+      doc.setFontSize(8);
+      const lines = doc.splitTextToSize(value, columnWidths[index] - 5 + 1 / scaleFactor, { fontSize: 8 });
+      return lines.length * (8 / scaleFactor) * lineHeightFactor + 5;
+    }));
+    const firstBlockHeight = 10 + headerHeight + firstRowHeight;
+
+    if (tableY + firstBlockHeight > doc.internal.pageSize.getHeight() - 18) {
       doc.addPage();
       tableY = margin + 5;
     }
@@ -214,13 +260,8 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
       startY: secY,
       margin: { left: margin, right: margin, bottom: 18 },
       tableWidth: contentWidth,
-      head: [['Date', 'Type', 'Description', 'Amount']],
-      body: rows.map((r) => [
-        pdfDate(r.date),
-        r.type || '',
-        r.description || '',
-        pdfCurrency(r.amount),
-      ]),
+      head: [head],
+      body,
       theme: 'striped',
       headStyles: {
         fillColor: [...REPORT_THEME.tableHeader] as [number, number, number],
