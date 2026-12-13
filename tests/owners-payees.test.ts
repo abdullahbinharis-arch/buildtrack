@@ -35,3 +35,21 @@ test('vendor kinds filter correctly and retain a legacy linked vendor', () => {
   assert.equal(vendorSelectionError(both[0], 'subcontractor'), null);
   assert.equal(vendorSelectionError(null, 'material'), null);
 });
+
+test('vendor totals include every linked transaction and key projects by ID despite duplicate names', async () => {
+  const helpers = await import('../lib/owners-payees.ts');
+  assert.equal(typeof helpers.summarizeVendorSpend, 'function');
+  const spend = helpers.summarizeVendorSpend([
+    { vendor_id: 'v1', amount: 100, projectId: 'p1', project: 'Twin' },
+    { vendor_id: 'v1', amount: 200, projectId: 'p2', project: 'Twin' },
+    { vendor_id: 'v1', amount: 50, projectId: 'p1', project: 'Twin' },
+    { vendor_id: 'v2', amount: 75, projectId: 'p1', project: 'Twin' },
+    { vendor_id: null, amount: 999, projectId: 'p1', project: 'Twin' },
+  ]);
+
+  assert.equal(spend.get('v1')?.total, 350);
+  assert.equal(spend.get('v1')?.bills, 3);
+  assert.deepEqual(Array.from(spend.get('v1')?.projects ?? []).sort(), ['p1', 'p2']);
+  assert.equal(spend.get('v2')?.total, 75);
+  assert.equal(spend.has('null'), false);
+});

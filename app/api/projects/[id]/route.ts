@@ -11,9 +11,9 @@ export async function GET(_req: NextRequest, { params }: Params) {
       owners: { orderBy: { created_at: 'asc' } },
       owner_payments: { orderBy: { date: 'desc' }, include: { owner: true } },
       owner_direct_payments: { orderBy: { date: 'desc' }, include: { owner: true } },
-      subcontractor_payments: { orderBy: { date: 'desc' } },
-      material_expenses: { orderBy: { date: 'desc' } },
-      miscellaneous_expenses: { orderBy: { date: 'desc' } },
+      subcontractor_payments: { orderBy: { date: 'desc' }, include: { vendor: true } },
+      material_expenses: { orderBy: { date: 'desc' }, include: { vendor: true } },
+      miscellaneous_expenses: { orderBy: { date: 'desc' }, include: { vendor: true } },
       commission_payouts: { orderBy: { date: 'desc' } },
     },
   });

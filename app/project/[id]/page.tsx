@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import ProjectDetailClient, { type ProjectWithRecords } from './ProjectDetailClient';
 import { prisma } from '@/lib/prisma';
+import type { VendorKind } from '@/lib/owners-payees';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +16,9 @@ async function getProject(id: string): Promise<ProjectWithRecords | null> {
       owners: { orderBy: { created_at: 'asc' } },
       owner_payments: { orderBy: { date: 'desc' }, include: { owner: true } },
       owner_direct_payments: { orderBy: { date: 'desc' }, include: { owner: true } },
-      subcontractor_payments: { orderBy: { date: 'desc' } },
-      material_expenses: { orderBy: { date: 'desc' } },
-      miscellaneous_expenses: { orderBy: { date: 'desc' } },
+      subcontractor_payments: { orderBy: { date: 'desc' }, include: { vendor: true } },
+      material_expenses: { orderBy: { date: 'desc' }, include: { vendor: true } },
+      miscellaneous_expenses: { orderBy: { date: 'desc' }, include: { vendor: true } },
       commission_payouts: { orderBy: { date: 'desc' } },
     },
   });
@@ -28,6 +29,9 @@ async function getProject(id: string): Promise<ProjectWithRecords | null> {
     ...owner,
     created_at: owner.created_at.toISOString(),
   });
+  const serializeVendor = (vendor: { id: string; name: string; kind: string } | null) => (
+    vendor ? { id: vendor.id, name: vendor.name, kind: vendor.kind as VendorKind } : null
+  );
 
   return {
     ...project,
@@ -46,10 +50,12 @@ async function getProject(id: string): Promise<ProjectWithRecords | null> {
       ...p,
       date: p.date.toISOString(),
       type: p.type as 'Labour' | 'Labour+Material',
+      vendor: serializeVendor(p.vendor),
     })),
     material_expenses: project.material_expenses.map((e) => ({
       ...e,
       date: e.date.toISOString(),
+      vendor: serializeVendor(e.vendor),
     })),
     commission_payouts: project.commission_payouts.map((p) => ({
       ...p,
@@ -58,6 +64,7 @@ async function getProject(id: string): Promise<ProjectWithRecords | null> {
     miscellaneous_expenses: project.miscellaneous_expenses.map((e) => ({
       ...e,
       date: e.date.toISOString(),
+      vendor: serializeVendor(e.vendor),
     })),
   };
 }

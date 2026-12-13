@@ -1,7 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Input } from './ui/Input';
 import { Select } from './ui/Select';
-import { initialOwnerId, ownerSelectionError, type OwnerOption } from '@/lib/owners-payees';
+import { apiFetch } from '@/lib/fetch-client';
+import {
+  initialOwnerId,
+  ownerSelectionError,
+  vendorSelectionError,
+  visibleVendors,
+  type OwnerOption,
+  type VendorOption,
+} from '@/lib/owners-payees';
 
 export type PaymentType = 'Labour' | 'Labour+Material';
 
@@ -14,6 +22,7 @@ export interface BasePaymentFormData {
 export interface SubcontractorPaymentFormData extends BasePaymentFormData {
   type: PaymentType;
   description: string;
+  vendor_id: string | null;
 }
 
 export type PaymentFormData = BasePaymentFormData | SubcontractorPaymentFormData;
@@ -24,6 +33,8 @@ export interface PaymentFormInput {
   type?: PaymentType;
   description?: string | null;
   owner_id?: string | null;
+  vendor_id?: string | null;
+  vendor?: VendorOption | null;
 }
 
 interface PaymentFormProps {
@@ -42,8 +53,20 @@ export function PaymentForm({ initial, owners = [], showType = false, onSubmit, 
   const [type, setType] = useState<PaymentType>(initial?.type ?? 'Labour');
   const [description, setDescription] = useState<string>(initial?.description ?? '');
   const [ownerId, setOwnerId] = useState(() => initialOwnerId(owners, initial?.owner_id, Boolean(initial)));
+  const [vendorId, setVendorId] = useState(initial?.vendor_id ?? '');
+  const [vendors, setVendors] = useState<VendorOption[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!showType) return;
+    apiFetch('/api/vendors')
+      .then((res) => res.json())
+      .then((data) => { if (Array.isArray(data)) setVendors(data); })
+      .catch(() => {});
+  }, [showType]);
+
+  const vendorOptions = visibleVendors(vendors, 'subcontractor', initial?.vendor);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +80,7 @@ export function PaymentForm({ initial, owners = [], showType = false, onSubmit, 
     setSaving(true);
     try {
       const payload: PaymentFormData = showType
-        ? { amount: Number(amount), date, type: type as PaymentType, description }
+        ? { amount: Number(amount), date, type: type as PaymentType, description, vendor_id: vendorId || null }
         : { amount: Number(amount), date, owner_id: owners.length > 0 ? (ownerId || null) : undefined };
       await onSubmit(payload);
     } catch (err) {
@@ -81,10 +104,23 @@ export function PaymentForm({ initial, owners = [], showType = false, onSubmit, 
           </Select>
         )}
         {showType && (
-          <Select label="Type" value={type} onChange={(e) => setType(e.target.value as PaymentType)}>
-            <option value="Labour">Labour</option>
-            <option value="Labour+Material">Labour+Material</option>
-          </Select>
+          <>
+            <Select label="Type" value={type} onChange={(e) => setType(e.target.value as PaymentType)}>
+              <option value="Labour">Labour</option>
+              <option value="Labour+Material">Labour+Material</option>
+            </Select>
+            <Select label="Subcontractor" value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
+              <option value="">— None —</option>
+              {vendorOptions.map((vendor) => {
+                const legacy = vendorSelectionError(vendor, 'subcontractor') !== null;
+                return (
+                  <option key={vendor.id} value={vendor.id} disabled={legacy}>
+                    {vendor.name}{legacy ? ' (legacy)' : ''}
+                  </option>
+                );
+              })}
+            </Select>
+          </>
         )}
       </div>
       {showType && (

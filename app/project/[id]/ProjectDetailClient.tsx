@@ -18,7 +18,7 @@ import { DuplicateConfirm } from '@/components/DuplicateConfirm';
 import { apiFetch, apiMutation } from '@/lib/fetch-client';
 import { generateProjectReport } from '@/lib/generate-report';
 import { computeProjectStats } from '@/lib/project-stats';
-import { ownerDisplayName, type ProjectOwnerRow } from '@/lib/owners-payees';
+import { ownerDisplayName, type ProjectOwnerRow, type VendorOption } from '@/lib/owners-payees';
 import {
   ArrowLeft,
   Trash2,
@@ -79,6 +79,8 @@ interface SubcontractorPaymentRow {
   amount: number;
   type: 'Labour' | 'Labour+Material';
   description: string | null;
+  vendor_id: string | null;
+  vendor: VendorOption | null;
 }
 
 interface MaterialExpenseRow {
@@ -87,6 +89,8 @@ interface MaterialExpenseRow {
   amount: number;
   description: string | null;
   paid?: boolean;
+  vendor_id: string | null;
+  vendor: VendorOption | null;
 }
 
 interface CommissionPayoutRow {
@@ -102,6 +106,8 @@ interface MiscellaneousExpenseRow {
   amount: number;
   description: string | null;
   paid?: boolean;
+  vendor_id: string | null;
+  vendor: VendorOption | null;
 }
 
 interface ProjectDetailClientProps {
@@ -203,10 +209,10 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
     const endpoint = kind === 'expense'
       ? `/api/projects/${project.id}/material-expenses/${row.id}`
       : `/api/projects/${project.id}/misc-expenses/${row.id}`;
-    await apiFetch(endpoint, {
+    await apiMutation(endpoint, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount: row.amount, date: row.date, description: row.description, paid: true }),
+      body: JSON.stringify({ paid: true }),
     });
     setToast('Marked as paid');
     fetchProject();
@@ -413,7 +419,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
       const url = editing
         ? `/api/projects/${project.id}/subcontractor-payments/${editing.id}`
         : `/api/projects/${project.id}/subcontractor-payments`;
-      await apiFetch(url, {
+      await apiMutation(url, {
         method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -430,7 +436,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
       const url = editing
         ? `/api/projects/${project.id}/material-expenses/${editing.id}`
         : `/api/projects/${project.id}/material-expenses`;
-      await apiFetch(url, {
+      await apiMutation(url, {
         method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -447,7 +453,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
       const url = editing
         ? `/api/projects/${project.id}/misc-expenses/${editing.id}`
         : `/api/projects/${project.id}/misc-expenses`;
-      await apiFetch(url, {
+      await apiMutation(url, {
         method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
@@ -955,6 +961,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                       </span>
                     ),
                   },
+                  { key: 'vendor', label: 'Subcontractor', render: (r) => r.vendor?.name ?? '—' },
                   { key: 'description', label: 'Description' },
                   { key: 'amount', label: 'Amount', render: (r) => <AmountCell category="Subcontractor" row={r} /> },
                 ]}
@@ -971,6 +978,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                       </span>
                       <span className="text-xs text-slate-500">{formatDate(row.date)}</span>
                     </div>
+                    <p className="mb-1 text-sm text-slate-600">Subcontractor: {row.vendor?.name ?? '—'}</p>
                     {row.description && (
                       <p className="mb-1 truncate text-sm text-slate-600">{row.description}</p>
                     )}

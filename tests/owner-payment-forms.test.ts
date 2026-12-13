@@ -105,3 +105,70 @@ test('owner selectors are omitted for legacy projects without owners', () => {
   assert.doesNotMatch(render(PaymentForm, { owners: [] }), />Owner</);
   assert.doesNotMatch(render(ExpenseForm, { owners: [], hideDescription: true }), />Owner</);
 });
+
+test('PaymentForm shows a subcontractor selector and retains a narrowed current vendor as disabled', () => {
+  const html = render(PaymentForm, {
+    showType: true,
+    initial: {
+      amount: 100,
+      date: '2026-12-13',
+      type: 'Labour',
+      vendor_id: 'supplier-1',
+      vendor: { id: 'supplier-1', name: 'Legacy Store', kind: 'supplier' },
+    },
+  });
+
+  assert.match(html, />Subcontractor</);
+  assert.match(html, />Labour\+Material</);
+  assertSelected(html, 'supplier-1');
+  assert.match(
+    html,
+    /<option(?=[^>]*value="supplier-1")(?=[^>]*disabled="")[^>]*>Legacy Store/,
+  );
+});
+
+test('ExpenseForm retains an incompatible current supplier link as a disabled legacy option', () => {
+  const html = render(ExpenseForm, {
+    showVendorSelect: true,
+    initial: {
+      amount: 100,
+      date: '2026-12-13',
+      vendor_id: 'worker-1',
+      vendor: { id: 'worker-1', name: 'Legacy Worker', kind: 'subcontractor' },
+    },
+  });
+
+  assert.match(html, />Vendor \(optional\)</);
+  assertSelected(html, 'worker-1');
+  assert.match(
+    html,
+    /<option(?=[^>]*value="worker-1")(?=[^>]*disabled="")[^>]*>Legacy Worker/,
+  );
+});
+
+test('compatible currently linked vendors remain enabled while editing', () => {
+  const payment = render(PaymentForm, {
+    showType: true,
+    initial: {
+      amount: 100,
+      date: '2026-12-13',
+      type: 'Labour',
+      vendor_id: 'both-1',
+      vendor: { id: 'both-1', name: 'Build Co', kind: 'both' },
+    },
+  });
+  assertSelected(payment, 'both-1');
+  assert.doesNotMatch(payment, /<option(?=[^>]*value="both-1")(?=[^>]*disabled="")/);
+
+  const expense = render(ExpenseForm, {
+    showVendorSelect: true,
+    initial: {
+      amount: 100,
+      date: '2026-12-13',
+      vendor_id: 'both-1',
+      vendor: { id: 'both-1', name: 'Build Co', kind: 'both' },
+    },
+  });
+  assertSelected(expense, 'both-1');
+  assert.doesNotMatch(expense, /<option(?=[^>]*value="both-1")(?=[^>]*disabled="")/);
+});

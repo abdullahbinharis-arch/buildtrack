@@ -27,7 +27,7 @@ export function ownerSelectionError(owners: OwnerOption[], ownerId: string | nul
   return null;
 }
 
-export function vendorSelectionError(vendor: Pick<VendorOption, 'kind'> | null, usage: VendorUsage): string | null {
+export function vendorSelectionError(vendor: { kind: string } | null, usage: VendorUsage): string | null {
   if (!vendor || vendor.kind === 'both') return null;
   const allowed = usage === 'subcontractor' ? 'subcontractor' : 'supplier';
   return vendor.kind === allowed ? null : `Selected vendor cannot be used as ${usage === 'subcontractor' ? 'a subcontractor' : 'a supplier'}`;
@@ -37,4 +37,30 @@ export function visibleVendors(vendors: VendorOption[], usage: VendorUsage, curr
   const allowed = vendors.filter(v => vendorSelectionError(v, usage) === null);
   if (current && !allowed.some(v => v.id === current.id)) allowed.push(current);
   return allowed;
+}
+
+export interface VendorSpendTransaction {
+  vendor_id: string | null;
+  amount: number;
+  projectId: string;
+  project: string;
+}
+
+export interface VendorSpend {
+  total: number;
+  bills: number;
+  projects: Set<string>;
+}
+
+export function summarizeVendorSpend(transactions: VendorSpendTransaction[]): Map<string, VendorSpend> {
+  const spend = new Map<string, VendorSpend>();
+  for (const transaction of transactions) {
+    if (!transaction.vendor_id) continue;
+    const entry = spend.get(transaction.vendor_id) ?? { total: 0, bills: 0, projects: new Set<string>() };
+    entry.total += transaction.amount;
+    entry.bills += 1;
+    entry.projects.add(transaction.projectId);
+    spend.set(transaction.vendor_id, entry);
+  }
+  return spend;
 }

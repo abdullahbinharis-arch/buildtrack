@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react';
 import { Input } from './ui/Input';
 import { Select } from './ui/Select';
 import { apiFetch } from '@/lib/fetch-client';
-import { initialOwnerId, ownerSelectionError, type OwnerOption } from '@/lib/owners-payees';
+import {
+  initialOwnerId,
+  ownerSelectionError,
+  vendorSelectionError,
+  visibleVendors,
+  type OwnerOption,
+  type VendorOption,
+} from '@/lib/owners-payees';
 
 export interface ExpenseFormData {
   amount: number;
@@ -19,6 +26,7 @@ export interface ExpenseFormInput {
   description?: string | null;
   paid?: boolean | null;
   vendor_id?: string | null;
+  vendor?: VendorOption | null;
   owner_id?: string | null;
 }
 
@@ -44,7 +52,7 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [vendorId, setVendorId] = useState<string>(initial?.vendor_id ?? '');
-  const [vendors, setVendors] = useState<{ id: string; name: string }[]>([]);
+  const [vendors, setVendors] = useState<VendorOption[]>([]);
   const [ownerId, setOwnerId] = useState(() => initialOwnerId(owners, initial?.owner_id, Boolean(initial)));
 
   useEffect(() => {
@@ -54,6 +62,8 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
       .then((data) => { if (Array.isArray(data)) setVendors(data); })
       .catch(() => {});
   }, [showVendorSelect]);
+
+  const vendorOptions = visibleVendors(vendors, 'material', initial?.vendor);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,9 +110,14 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
         {showVendorSelect && (
           <Select label="Vendor (optional)" value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
             <option value="">— None —</option>
-            {vendors.map((v) => (
-              <option key={v.id} value={v.id}>{v.name}</option>
-            ))}
+            {vendorOptions.map((vendor) => {
+              const legacy = vendorSelectionError(vendor, 'material') !== null;
+              return (
+                <option key={vendor.id} value={vendor.id} disabled={legacy}>
+                  {vendor.name}{legacy ? ' (legacy)' : ''}
+                </option>
+              );
+            })}
           </Select>
         )}
       </div>

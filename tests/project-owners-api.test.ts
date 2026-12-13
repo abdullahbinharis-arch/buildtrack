@@ -66,6 +66,9 @@ test('project reads include ordered owners and payment owner relations', async (
   assert.deepEqual(listInclude.owners, ownerInclude);
   assert.deepEqual(listInclude.owner_payments, paymentInclude);
   assert.deepEqual(listInclude.owner_direct_payments, paymentInclude);
+  assert.deepEqual(listInclude.subcontractor_payments, { include: { vendor: true } });
+  assert.deepEqual(listInclude.material_expenses, { include: { vendor: true } });
+  assert.deepEqual(listInclude.miscellaneous_expenses, { include: { vendor: true } });
 
   let detailInclude: any;
   const detailRoute = loadRoute('../app/api/projects/[id]/route.ts', {
@@ -84,6 +87,9 @@ test('project reads include ordered owners and payment owner relations', async (
   assert.deepEqual(detailInclude.owners, ownerInclude);
   assert.deepEqual(detailInclude.owner_payments, { orderBy: { date: 'desc' }, include: { owner: true } });
   assert.deepEqual(detailInclude.owner_direct_payments, { orderBy: { date: 'desc' }, include: { owner: true } });
+  assert.deepEqual(detailInclude.subcontractor_payments, { orderBy: { date: 'desc' }, include: { vendor: true } });
+  assert.deepEqual(detailInclude.material_expenses, { orderBy: { date: 'desc' }, include: { vendor: true } });
+  assert.deepEqual(detailInclude.miscellaneous_expenses, { orderBy: { date: 'desc' }, include: { vendor: true } });
 });
 
 test('POST rejects missing, empty, and blank owner lists before creating a project', async () => {
