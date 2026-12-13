@@ -270,8 +270,11 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
     doc.setTextColor(...REPORT_THEME.muted);
-    doc.text('BuildTrack - ' + data.name, margin, doc.internal.pageSize.getHeight() - 8);
-    doc.text('Page ' + i + ' of ' + totalPages, pageWidth - margin, doc.internal.pageSize.getHeight() - 8, { align: 'right' });
+    const pageNumber = 'Page ' + i + ' of ' + totalPages;
+    const pageNumberWidth = doc.getTextWidth(pageNumber);
+    const leftFooter = doc.splitTextToSize('BuildTrack - ' + data.name, contentWidth - pageNumberWidth - 4)[0];
+    doc.text(leftFooter, margin, doc.internal.pageSize.getHeight() - 8);
+    doc.text(pageNumber, pageWidth - margin, doc.internal.pageSize.getHeight() - 8, { align: 'right' });
   }
 
   return doc;

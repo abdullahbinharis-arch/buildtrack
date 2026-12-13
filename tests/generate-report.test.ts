@@ -139,3 +139,22 @@ test('footer keeps project identity left and page numbering separate on the righ
   assert.match(pdf, /\(Page 1 of 1\) Tj/);
   assert.doesNotMatch(pdf, /\(BuildTrack - Akshaya Raha - Page 1 of 1\) Tj/);
 });
+
+test('footer reserves measurable space between long project names and page numbers', () => {
+  const projectName = 'Akshaya Raha '.repeat(20).trim();
+  const doc = generateProjectReport(emptyProject(projectName));
+  const pdf = doc.output();
+  const leftFooter = pdf.match(/\((BuildTrack - [^)\n]+)\) Tj/)?.[1];
+  const pageNumber = 'Page 1 of 1';
+
+  assert.ok(leftFooter, 'left footer text should be present');
+  assert.match(pdf, /\(Page 1 of 1\) Tj/);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  const leftFooterRight = 14 + doc.getTextWidth(leftFooter);
+  const pageNumberLeft = doc.internal.pageSize.getWidth() - 14 - doc.getTextWidth(pageNumber);
+  assert.ok(
+    leftFooterRight + 4 <= pageNumberLeft,
+    `left footer ends at ${leftFooterRight} mm; page number starts at ${pageNumberLeft} mm`,
+  );
+});
