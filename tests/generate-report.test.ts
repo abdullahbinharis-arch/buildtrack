@@ -256,3 +256,68 @@ test('summary cells grow around wrapped values and advance following content by 
   const breakdownY = Number(breakdownPosition[1]);
   assert.ok(Math.abs(cellBottom - breakdownY - 10 * scaleFactor) < 0.01);
 });
+
+test('transaction tables attribute multiple owners and long payees without losing subcontractor types', () => {
+  const data = emptyProject();
+  data.owner_payments = [
+    {
+      id: 'p1',
+      date: '2026-12-01',
+      amount: 5000,
+      owner: { name: 'Alexandria Longname Owner' },
+    },
+    {
+      id: 'p2',
+      date: '2026-12-02',
+      amount: 6000,
+      owner: { name: 'Bernadette Secondowner' },
+    },
+  ];
+  data.owner_direct_payments = [{
+    id: 'd1',
+    date: '2026-12-03',
+    amount: 700,
+    description: 'Direct purchase',
+    owner: { name: 'Alexandria Longname Owner' },
+  }];
+  data.subcontractor_payments = [{
+    id: 's1',
+    date: '2026-12-04',
+    amount: 800,
+    type: 'Labour+Material',
+    description: 'Structural frame',
+    vendor: { name: 'Constantine Subcontracting Services International' },
+  }];
+  data.material_expenses = [{
+    id: 'm1',
+    date: '2026-12-05',
+    amount: 900,
+    description: 'Steel',
+    vendor: { name: 'Distinguished Building Materials Supplier' },
+  }];
+  data.miscellaneous_expenses = [{
+    id: 'x1',
+    date: '2026-12-06',
+    amount: 1000,
+    description: 'Permit',
+    vendor: { name: 'Extraordinary Miscellaneous Payee' },
+  }];
+
+  const doc = generateProjectReport(data);
+  const pdf = doc.output();
+  const pages = doc.internal.pages.slice(1).map((page: string[]) => page.join('\n'));
+  const subcontractorPage = pages.find((page: string) => page.includes('(Constantine'));
+
+  assert.match(pdf, /Alexandria/);
+  assert.match(pdf, /Bernadette/);
+  assert.match(pdf, /Constantine/);
+  assert.match(pdf, /Distinguished/);
+  assert.match(pdf, /Extraordinary/);
+  assert.match(pdf, /\(Owner\) Tj/);
+  assert.match(pdf, /\(Payee\) Tj/);
+  assert.ok(subcontractorPage, 'subcontractor table should be rendered');
+  assert.match(subcontractorPage, /\(Type\) Tj/);
+  assert.match(subcontractorPage, /\(Payee\) Tj/);
+  assert.match(subcontractorPage, /Labour\+Material/);
+  assert.doesNotMatch(pdf, /\[object Object\]/);
+});

@@ -2,15 +2,19 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { computeProjectStats, type ProjectStats } from '../lib/project-stats.ts';
 
+interface ReportRelation {
+  name: string;
+}
+
 interface ProjectReportData {
   name: string;
   estimated_value: number;
   commission_rate: number;
-  owner_payments: { id: string; date: string; amount: number }[];
-  owner_direct_payments: { id: string; date: string; amount: number; description: string | null }[];
-  subcontractor_payments: { id: string; date: string; amount: number; type: string; description: string | null }[];
-  material_expenses: { id: string; date: string; amount: number; description: string | null }[];
-  miscellaneous_expenses: { id: string; date: string; amount: number; description: string | null }[];
+  owner_payments: { id: string; date: string; amount: number; owner?: ReportRelation | null }[];
+  owner_direct_payments: { id: string; date: string; amount: number; description: string | null; owner?: ReportRelation | null }[];
+  subcontractor_payments: { id: string; date: string; amount: number; type: string; description: string | null; vendor?: ReportRelation | null }[];
+  material_expenses: { id: string; date: string; amount: number; description: string | null; vendor?: ReportRelation | null }[];
+  miscellaneous_expenses: { id: string; date: string; amount: number; description: string | null; vendor?: ReportRelation | null }[];
   commission_payouts: { id: string; date: string; amount: number; description: string | null }[];
 }
 
@@ -220,19 +224,33 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
 
   function addTable(
     title: string,
-    rows: { date: string; amount: number; description?: string | null; type?: string }[],
+    rows: {
+      date: string;
+      amount: number;
+      description?: string | null;
+      type?: string;
+      owner?: ReportRelation | null;
+      vendor?: ReportRelation | null;
+    }[],
     incomeCol: boolean,
+    options: { attribution?: 'Owner' | 'Payee'; includeType?: boolean } = {},
   ) {
     if (rows.length === 0) return;
 
-    const head = ['Date', 'Type', 'Description', 'Amount'];
-    const body = rows.map((r) => [
-      pdfDate(r.date),
-      r.type || '',
-      r.description || '',
-      pdfCurrency(r.amount),
-    ]);
-    const columnWidths = [25, 27, contentWidth - 81, 29];
+    const includeType = options.includeType ?? false;
+    const amountIndex = includeType ? 4 : 3;
+    const head = includeType
+      ? ['Date', 'Type', options.attribution || '', 'Description', 'Amount']
+      : ['Date', options.attribution || 'Type', 'Description', 'Amount'];
+    const body = rows.map((r) => {
+      const attribution = options.attribution === 'Owner' ? r.owner?.name : r.vendor?.name;
+      return includeType
+        ? [pdfDate(r.date), r.type || '', attribution || '', r.description || '', pdfCurrency(r.amount)]
+        : [pdfDate(r.date), attribution || r.type || '', r.description || '', pdfCurrency(r.amount)];
+    });
+    const columnWidths = includeType
+      ? [25, 27, 38, contentWidth - 119, 29]
+      : [25, options.attribution ? 38 : 27, contentWidth - (options.attribution ? 92 : 81), 29];
     const scaleFactor = doc.internal.scaleFactor;
     const lineHeightFactor = doc.getLineHeightFactor();
     const headerHeight = Math.max(...head.map((label, index) => {
@@ -242,7 +260,7 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
       return lines.length * (7.5 / scaleFactor) * lineHeightFactor + 6;
     }));
     const firstRowHeight = Math.max(...body[0].map((value, index) => {
-      doc.setFont('helvetica', index === 3 ? 'bold' : 'normal');
+      doc.setFont('helvetica', index === amountIndex ? 'bold' : 'normal');
       doc.setFontSize(8);
       const lines = doc.splitTextToSize(value, columnWidths[index] - 5 + 1 / scaleFactor, { fontSize: 8 });
       return lines.length * (8 / scaleFactor) * lineHeightFactor + 5;
@@ -255,6 +273,16 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
     }
 
     const secY = sectionTitle(title, tableY) + 2;
+    const columnStyles = columnWidths.reduce<Record<number, { cellWidth: number | 'auto'; halign?: 'right' }>>(
+      (styles, width, index) => {
+        styles[index] = {
+          cellWidth: index === amountIndex - 1 ? 'auto' : width,
+          ...(index === amountIndex ? { halign: 'right' } : {}),
+        };
+        return styles;
+      },
+      {},
+    );
 
     autoTable(doc, {
       startY: secY,
@@ -279,15 +307,10 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
         cellPadding: { top: 2.5, bottom: 2.5, left: 2.5, right: 2.5 },
         overflow: 'linebreak',
       },
-      columnStyles: {
-        0: { cellWidth: 25 },
-        1: { cellWidth: 27 },
-        2: { cellWidth: 'auto' },
-        3: { cellWidth: 29, halign: 'right' },
-      },
+      columnStyles,
       rowPageBreak: 'avoid',
       didParseCell: (cell) => {
-        if (cell.section === 'body' && cell.column.index === 3) {
+        if (cell.section === 'body' && cell.column.index === amountIndex) {
           cell.cell.styles.textColor = (incomeCol
             ? [...REPORT_THEME.success]
             : [...REPORT_THEME.body]) as [number, number, number];
@@ -298,11 +321,11 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
     tableY = doc.lastAutoTable.finalY + 8;
   }
 
-  addTable('Payments Received', data.owner_payments, true);
-  addTable('Owner Direct Payments', data.owner_direct_payments, false);
-  addTable('Subcontractor Payments', data.subcontractor_payments, false);
-  addTable('Material Expenses', data.material_expenses, false);
-  addTable('Miscellaneous Expenses', data.miscellaneous_expenses, false);
+  addTable('Payments Received', data.owner_payments, true, { attribution: 'Owner' });
+  addTable('Owner Direct Payments', data.owner_direct_payments, false, { attribution: 'Owner' });
+  addTable('Subcontractor Payments', data.subcontractor_payments, false, { attribution: 'Payee', includeType: true });
+  addTable('Material Expenses', data.material_expenses, false, { attribution: 'Payee' });
+  addTable('Miscellaneous Expenses', data.miscellaneous_expenses, false, { attribution: 'Payee' });
   addTable('Commission Payouts', data.commission_payouts, false);
 
   const totalPages = doc.getNumberOfPages();
