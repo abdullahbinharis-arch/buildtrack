@@ -36,6 +36,7 @@ next-env.d.ts
 
 # SDD workspace
 .superpowers/sdd/
+.worktrees/
 
 # Legacy backups (keep data folder for migration)
 .legacy-backup/node_modules
