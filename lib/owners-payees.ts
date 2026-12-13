@@ -15,6 +15,56 @@ export function ownerDisplayName(owner: Pick<OwnerOption, 'name'> | null | undef
   return owner?.name ?? '—';
 }
 
+export type TransactionAttributionKind = 'owner' | 'vendor' | 'none';
+
+export interface TransactionAttribution {
+  owner_id: string | null;
+  owner_name: string | null;
+  vendor_id: string | null;
+  attribution: string | null;
+}
+
+interface TransactionAttributionSource {
+  owner_id?: string | null;
+  owner?: { id?: string; name: string } | null;
+  vendor_id?: string | null;
+  vendor?: { id?: string; name: string; kind?: string } | null;
+}
+
+export function transactionAttribution(
+  row: TransactionAttributionSource,
+  kind: Exclude<TransactionAttributionKind, 'none'>,
+): TransactionAttribution;
+export function transactionAttribution(row: unknown, kind: 'none'): TransactionAttribution;
+export function transactionAttribution(
+  row: unknown,
+  kind: TransactionAttributionKind,
+): TransactionAttribution {
+  const source = row as TransactionAttributionSource;
+  if (kind === 'owner') {
+    const ownerName = source.owner?.name ?? null;
+    return { owner_id: source.owner_id ?? null, owner_name: ownerName, vendor_id: null, attribution: ownerName };
+  }
+  if (kind === 'vendor') {
+    const vendorName = source.vendor?.name ?? null;
+    return { owner_id: null, owner_name: null, vendor_id: source.vendor_id ?? null, attribution: vendorName };
+  }
+  return { owner_id: null, owner_name: null, vendor_id: null, attribution: null };
+}
+
+export function attributionDisplayName(attribution: string | null | undefined): string {
+  return attribution ?? '—';
+}
+
+export function transactionSearchText(row: {
+  description: string | null;
+  project: string;
+  amount: number;
+  attribution?: string | null;
+}): string {
+  return `${row.description ?? ''} ${row.project} ${row.amount} ${row.attribution ?? ''}`.toLowerCase();
+}
+
 export function initialOwnerId(owners: OwnerOption[], current: string | null | undefined, editing: boolean): string {
   if (editing) return current ?? '';
   return owners.length === 1 ? owners[0].id : '';

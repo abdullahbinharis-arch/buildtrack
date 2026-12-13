@@ -8,6 +8,7 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/Card';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { CATEGORY_STYLES, categoryBadgeClass, type CategoryKey } from '@/lib/category-styles';
 import { apiFetch } from '@/lib/fetch-client';
+import { attributionDisplayName, transactionSearchText } from '@/lib/owners-payees';
 import { ArrowLeft, ListFilter, RefreshCw, Search } from 'lucide-react';
 
 interface TransactionRow {
@@ -20,6 +21,41 @@ interface TransactionRow {
   description: string | null;
   amount: number;
   paid: boolean;
+  owner_id: string | null;
+  owner_name: string | null;
+  vendor_id: string | null;
+  attribution: string | null;
+}
+
+function CreditBadge() {
+  return (
+    <span className="ml-2 inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 ring-1 ring-amber-200">
+      Credit
+    </span>
+  );
+}
+
+export function TransactionCardContent({ row }: { row: TransactionRow }) {
+  const style = CATEGORY_STYLES[row.category as CategoryKey];
+  return (
+    <>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className={categoryBadgeClass(row.category as CategoryKey)}>
+          {row.category}
+        </span>
+        <span className="text-xs text-slate-500">{formatDate(row.date)}</span>
+      </div>
+      <p className="mb-0.5 truncate text-xs font-semibold text-slate-500">{row.project}</p>
+      {row.description && (
+        <p className="mb-1 truncate text-sm text-slate-600">{row.description}</p>
+      )}
+      <p className="mb-1 text-sm text-slate-600">Owner / Payee: {attributionDisplayName(row.attribution)}</p>
+      <p className={`text-lg font-bold ${style.amountClass}`}>
+        {style.sign} {formatCurrency(row.amount)}
+        {row.paid === false && <CreditBadge />}
+      </p>
+    </>
+  );
 }
 
 /** Maps a transaction category to the tab that shows it on the project page. */
@@ -87,8 +123,7 @@ export default function TransactionsClient() {
       if (from && d < from) return false;
       if (to && d > to) return false;
       if (q) {
-        const haystack = `${r.description ?? ''} ${r.project} ${r.amount}`.toLowerCase();
-        if (!haystack.includes(q)) return false;
+        if (!transactionSearchText(r).includes(q)) return false;
       }
       return true;
     });
@@ -101,12 +136,6 @@ export default function TransactionsClient() {
     });
     return c;
   }, [rows]);
-
-  const CreditBadge = () => (
-    <span className="ml-2 inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 ring-1 ring-amber-200">
-      Credit
-    </span>
-  );
 
   return (
     <>
@@ -139,7 +168,7 @@ export default function TransactionsClient() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search description, project, amount…"
+                placeholder="Search description, project, owner, or payee"
                 className="glass-input w-full pl-9"
               />
             </div>
@@ -210,6 +239,7 @@ export default function TransactionsClient() {
                 ),
               },
               { key: 'description', label: 'Description' },
+              { key: 'attribution', label: 'Owner / Payee', render: (r) => attributionDisplayName(r.attribution) },
               {
                 key: 'amount',
                 label: 'Amount',
@@ -231,27 +261,7 @@ export default function TransactionsClient() {
               )
             }
             getRowClassName={(r) => CATEGORY_STYLES[r.category as CategoryKey].rowClass}
-            renderCard={(row) => {
-              const style = CATEGORY_STYLES[row.category as CategoryKey];
-              return (
-                <>
-                  <div className="mb-1 flex items-center justify-between gap-2">
-                    <span className={categoryBadgeClass(row.category as CategoryKey)}>
-                      {row.category}
-                    </span>
-                    <span className="text-xs text-slate-500">{formatDate(row.date)}</span>
-                  </div>
-                  <p className="mb-0.5 truncate text-xs font-semibold text-slate-500">{row.project}</p>
-                  {row.description && (
-                    <p className="mb-1 truncate text-sm text-slate-600">{row.description}</p>
-                  )}
-                  <p className={`text-lg font-bold ${style.amountClass}`}>
-                    {style.sign} {formatCurrency(row.amount)}
-                    {row.paid === false && <CreditBadge />}
-                  </p>
-                </>
-              );
-            }}
+            renderCard={(row) => <TransactionCardContent row={row} />}
             getCardDate={(row) => row.date}
           />
         </div>

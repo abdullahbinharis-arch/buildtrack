@@ -18,7 +18,13 @@ import { DuplicateConfirm } from '@/components/DuplicateConfirm';
 import { apiFetch, apiMutation } from '@/lib/fetch-client';
 import { generateProjectReport } from '@/lib/generate-report';
 import { computeProjectStats } from '@/lib/project-stats';
-import { ownerDisplayName, type ProjectOwnerRow, type VendorOption } from '@/lib/owners-payees';
+import {
+  attributionDisplayName,
+  ownerDisplayName,
+  transactionAttribution,
+  type ProjectOwnerRow,
+  type VendorOption,
+} from '@/lib/owners-payees';
 import {
   ArrowLeft,
   Trash2,
@@ -534,12 +540,12 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
   const dateCell = (row: { date: string }) => formatDate(row.date);
 
   const allTransactions = [
-    ...project.owner_payments.map((r) => ({ ...r, category: 'Owner Payment' as const, description: null })),
-    ...project.owner_direct_payments.map((r) => ({ ...r, category: 'Owner Direct' as const })),
-    ...project.subcontractor_payments.map((r) => ({ ...r, category: 'Subcontractor' as const })),
-    ...project.material_expenses.map((r) => ({ ...r, category: 'Material' as const })),
-    ...project.miscellaneous_expenses.map((r) => ({ ...r, category: 'Misc' as const })),
-    ...project.commission_payouts.map((r) => ({ ...r, category: 'Commission Payout' as const })),
+    ...project.owner_payments.map((r) => ({ ...r, ...transactionAttribution(r, 'owner'), category: 'Owner Payment' as const, description: null })),
+    ...project.owner_direct_payments.map((r) => ({ ...r, ...transactionAttribution(r, 'owner'), category: 'Owner Direct' as const })),
+    ...project.subcontractor_payments.map((r) => ({ ...r, ...transactionAttribution(r, 'vendor'), category: 'Subcontractor' as const })),
+    ...project.material_expenses.map((r) => ({ ...r, ...transactionAttribution(r, 'vendor'), category: 'Material' as const })),
+    ...project.miscellaneous_expenses.map((r) => ({ ...r, ...transactionAttribution(r, 'vendor'), category: 'Misc' as const })),
+    ...project.commission_payouts.map((r) => ({ ...r, ...transactionAttribution(r, 'none'), category: 'Commission Payout' as const })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const editFromAll = (row: typeof allTransactions[number]) => {
@@ -1097,6 +1103,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                     ),
                   },
                   { key: 'description', label: 'Description' },
+                  { key: 'attribution', label: 'Owner / Payee', render: (r) => attributionDisplayName(r.attribution) },
                   {
                     key: 'amount',
                     label: 'Amount',
@@ -1126,6 +1133,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                       {row.description && (
                         <p className="mb-1 truncate text-sm text-slate-600">{row.description}</p>
                       )}
+                      <p className="mb-1 text-sm text-slate-600">Owner / Payee: {attributionDisplayName(row.attribution)}</p>
                       <p className={`text-lg font-bold ${style.amountClass}`}>
                         {formatCurrency(row.amount)}
                         {dupIds.has(row.id) && <DuplicateBadge />}
