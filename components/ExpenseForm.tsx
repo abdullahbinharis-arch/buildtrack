@@ -64,6 +64,15 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
   }, [showVendorSelect]);
 
   const vendorOptions = visibleVendors(vendors, 'material', initial?.vendor);
+  const desktopGridClass = showVendorSelect
+    ? 'xl:grid-cols-[minmax(130px,0.8fr)_minmax(110px,0.7fr)_minmax(160px,1fr)_minmax(150px,1fr)_auto_auto]'
+    : hideDescription
+      ? owners.length > 0
+        ? 'lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]'
+        : 'lg:grid-cols-[repeat(2,minmax(0,1fr))_auto]'
+      : owners.length > 0
+        ? 'lg:grid-cols-[minmax(140px,0.8fr)_minmax(110px,0.7fr)_minmax(180px,1.2fr)_minmax(150px,1fr)_auto]'
+        : 'lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,15 +101,15 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
   };
 
   return (
-    <form onSubmit={handleSubmit} className="glass-strong space-y-4 p-4 sm:p-5">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Input type="date" label="Date" value={date} onChange={(e) => setDate(e.target.value)} required />
-        <Input type="number" label="Amount" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+    <form onSubmit={handleSubmit} className="border-b border-slate-200 bg-white pb-4">
+      <div className={`grid grid-cols-1 items-end gap-3 sm:grid-cols-2 ${desktopGridClass}`}>
+        <Input compact type="date" label="Date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <Input compact type="number" label="Amount" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
         {!hideDescription && (
-          <Input label="Description" placeholder="What was purchased?" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <Input compact label="Description" placeholder="What was purchased?" value={description} onChange={(e) => setDescription(e.target.value)} />
         )}
         {owners.length > 0 && (
-          <Select label="Owner" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} required={owners.length > 1}>
+          <Select compact label="Owner" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} required={owners.length > 1}>
             <option value="">Select owner</option>
             {owners.map((owner) => (
               <option key={owner.id} value={owner.id}>{owner.name}</option>
@@ -108,7 +117,7 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
           </Select>
         )}
         {showVendorSelect && (
-          <Select label="Vendor (optional)" value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
+          <Select compact label="Vendor (optional)" value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
             <option value="">— None —</option>
             {vendorOptions.map((vendor) => {
               const legacy = vendorSelectionError(vendor, 'material') !== null;
@@ -120,50 +129,50 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
             })}
           </Select>
         )}
-      </div>
-      {showPaidToggle && (
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-slate-500">Payment</span>
-          <div className="flex rounded-md border border-slate-200 bg-white p-0.5">
-            <button
-              type="button"
-              onClick={() => setPaid(true)}
-              className={`min-h-[32px] rounded px-3 text-xs font-medium transition-colors ${
-                paid ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Paid
-            </button>
-            <button
-              type="button"
-              onClick={() => setPaid(false)}
-              className={`min-h-[32px] rounded px-3 text-xs font-medium transition-colors ${
-                !paid ? 'bg-amber-600 text-white' : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Credit (pay later)
-            </button>
+        {showPaidToggle && (
+          <div className="space-y-1.5">
+            <span className="block text-xs font-medium text-slate-700">Payment</span>
+            <div className="flex">
+              <button
+                type="button"
+                onClick={() => setPaid(true)}
+                className={`h-11 min-w-0 flex-1 rounded-l-md border px-3 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 sm:h-10 ${
+                  paid ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                Paid
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaid(false)}
+                className={`-ml-px h-11 min-w-0 flex-1 rounded-r-md border px-3 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 sm:h-10 ${
+                  !paid ? 'border-amber-600 bg-amber-600 text-white' : 'border-slate-300 bg-white text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                Credit (pay later)
+              </button>
+            </div>
           </div>
-        </div>
-      )}
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={saving}
-          className="min-h-[40px] rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {saving ? 'Saving…' : initial ? 'Update' : 'Add'}
-        </button>
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="min-h-[40px] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-          >
-            Cancel
-          </button>
         )}
+        {error && <p role="alert" className="text-sm text-red-600 sm:col-span-2 lg:col-span-full">{error}</p>}
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="h-11 w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:h-10 sm:w-auto"
+          >
+            {saving ? 'Saving…' : initial ? 'Update' : 'Add'}
+          </button>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="h-11 w-full rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 sm:h-10 sm:w-auto"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
       </div>
     </form>
   );

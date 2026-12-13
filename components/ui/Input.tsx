@@ -5,10 +5,11 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   helper?: string;
+  compact?: boolean;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  function Input({ label, error, helper, className, id, ...props }, ref) {
+  function Input({ label, error, helper, compact = false, className, id, ...props }, ref) {
     const generatedId = useId();
     const inputId = id ?? generatedId;
 
@@ -17,7 +18,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-slate-700"
+            className={compact
+              ? 'block text-xs font-medium text-slate-700'
+              : 'block text-sm font-medium text-slate-700'}
           >
             {label}
           </label>
@@ -26,7 +29,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={inputId}
           className={cn(
-            'glass-input w-full min-h-[44px] sm:min-h-0',
+            'glass-input w-full',
+            compact ? 'min-h-[44px] sm:h-10 sm:min-h-0' : 'min-h-[44px] sm:min-h-0',
             error &&
               'border-red-300 bg-red-50/40 focus:border-red-500 focus:ring-red-500/30'
           )}
