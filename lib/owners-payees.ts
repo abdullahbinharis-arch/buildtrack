@@ -1,0 +1,28 @@
+export type VendorKind = 'supplier' | 'subcontractor' | 'both';
+export type VendorUsage = 'material' | 'misc' | 'subcontractor';
+export interface OwnerOption { id: string; name: string }
+export interface VendorOption { id: string; name: string; kind: VendorKind }
+
+export function initialOwnerId(owners: OwnerOption[], current: string | null | undefined, editing: boolean): string {
+  if (editing) return current ?? '';
+  return owners.length === 1 ? owners[0].id : '';
+}
+
+export function ownerSelectionError(owners: OwnerOption[], ownerId: string | null | undefined): string | null {
+  if (owners.length === 0) return null;
+  if (ownerId && !owners.some(o => o.id === ownerId)) return 'Selected owner does not belong to this project';
+  if (owners.length > 1 && !ownerId) return 'Select the owner who made this payment';
+  return null;
+}
+
+export function vendorSelectionError(vendor: Pick<VendorOption, 'kind'> | null, usage: VendorUsage): string | null {
+  if (!vendor || vendor.kind === 'both') return null;
+  const allowed = usage === 'subcontractor' ? 'subcontractor' : 'supplier';
+  return vendor.kind === allowed ? null : `Selected vendor cannot be used as ${usage === 'subcontractor' ? 'a subcontractor' : 'a supplier'}`;
+}
+
+export function visibleVendors(vendors: VendorOption[], usage: VendorUsage, current?: VendorOption | null): VendorOption[] {
+  const allowed = vendors.filter(v => vendorSelectionError(v, usage) === null);
+  if (current && !allowed.some(v => v.id === current.id)) allowed.push(current);
+  return allowed;
+}

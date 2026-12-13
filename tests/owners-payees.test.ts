@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  initialOwnerId, ownerSelectionError, vendorSelectionError, visibleVendors,
+} from '../lib/owners-payees.ts';
+
+const owners = [{ id: 'o1', name: 'Asha' }, { id: 'o2', name: 'Joseph' }];
+
+test('sole-owner default and multi-owner choice', () => {
+  assert.equal(initialOwnerId([owners[0]], null, false), 'o1');
+  assert.equal(initialOwnerId(owners, null, false), '');
+  assert.equal(initialOwnerId(owners, null, true), '');
+  assert.equal(initialOwnerId(owners, 'o2', true), 'o2');
+  assert.equal(ownerSelectionError(owners, null), 'Select the owner who made this payment');
+  assert.equal(ownerSelectionError([], null), null);
+  assert.equal(ownerSelectionError(owners, 'outside'), 'Selected owner does not belong to this project');
+});
+
+test('vendor kinds filter correctly and retain a legacy linked vendor', () => {
+  const suppliers = [{ id: 's', name: 'Store', kind: 'supplier' as const }];
+  const workers = [{ id: 'w', name: 'Ravi', kind: 'subcontractor' as const }];
+  const both = [{ id: 'b', name: 'Build Co', kind: 'both' as const }];
+  assert.deepEqual(visibleVendors([...suppliers, ...workers, ...both], 'material').map(v => v.id), ['s', 'b']);
+  assert.deepEqual(visibleVendors([...suppliers, ...workers, ...both], 'misc').map(v => v.id), ['s', 'b']);
+  assert.deepEqual(visibleVendors([...suppliers, ...workers, ...both], 'subcontractor').map(v => v.id), ['w', 'b']);
+  assert.deepEqual(visibleVendors([...suppliers, ...workers], 'subcontractor', suppliers[0]).map(v => v.id), ['w', 's']);
+  assert.equal(vendorSelectionError(suppliers[0], 'subcontractor'), 'Selected vendor cannot be used as a subcontractor');
+  assert.equal(vendorSelectionError(workers[0], 'material'), 'Selected vendor cannot be used as a supplier');
+  assert.equal(vendorSelectionError(both[0], 'subcontractor'), null);
+  assert.equal(vendorSelectionError(null, 'material'), null);
+});

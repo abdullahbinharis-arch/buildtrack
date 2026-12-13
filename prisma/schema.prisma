@@ -15,12 +15,28 @@ model Project {
   archived        Boolean  @default(false)
   created_at      DateTime @default(now())
 
+  owners                 ProjectOwner[]
   owner_payments         OwnerPayment[]
   owner_direct_payments  OwnerDirectPayment[]
   subcontractor_payments SubcontractorPayment[]
   material_expenses      MaterialExpense[]
   miscellaneous_expenses MiscellaneousExpense[]
   commission_payouts     CommissionPayout[]
+}
+
+model ProjectOwner {
+  id         String   @id @default(uuid())
+  project_id String
+  name       String
+  phone      String?
+  email      String?
+  created_at DateTime @default(now())
+  project    Project  @relation(fields: [project_id], references: [id], onDelete: Cascade)
+
+  owner_payments        OwnerPayment[]
+  owner_direct_payments OwnerDirectPayment[]
+
+  @@index([project_id])
 }
 
 model CommissionPayout {
@@ -33,30 +49,42 @@ model CommissionPayout {
 }
 
 model OwnerDirectPayment {
-  id          String   @id @default(uuid())
+  id          String        @id @default(uuid())
   project_id  String
+  owner_id    String?
   amount      Float
   date        DateTime
   description String?
-  project     Project  @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  project     Project       @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  owner       ProjectOwner? @relation(fields: [owner_id], references: [id], onDelete: Restrict)
+
+  @@index([owner_id])
 }
 
 model OwnerPayment {
-  id         String   @id @default(uuid())
+  id         String        @id @default(uuid())
   project_id String
+  owner_id   String?
   amount     Float
   date       DateTime
-  project    Project  @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  project    Project       @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  owner      ProjectOwner? @relation(fields: [owner_id], references: [id], onDelete: Restrict)
+
+  @@index([owner_id])
 }
 
 model SubcontractorPayment {
   id          String   @id @default(uuid())
   project_id  String
+  vendor_id   String?
   amount      Float
   type        String
   date        DateTime
   description String?
   project     Project  @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  vendor      Vendor?  @relation(fields: [vendor_id], references: [id], onDelete: SetNull)
+
+  @@index([vendor_id])
 }
 
 model MaterialExpense {
@@ -86,10 +114,12 @@ model MiscellaneousExpense {
 model Vendor {
   id         String   @id @default(uuid())
   name       String
+  kind       String   @default("supplier")
   created_at DateTime @default(now())
 
   material_expenses      MaterialExpense[]
   miscellaneous_expenses MiscellaneousExpense[]
+  subcontractor_payments SubcontractorPayment[]
 }
 
 model Person {
