@@ -42,10 +42,13 @@ export async function PUT(req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'Expense not found in this project' }, { status: 400 });
     }
     if (body.vendor_id !== undefined) {
-      if (body.vendor_id !== null && typeof body.vendor_id !== 'string') {
+      if (
+        body.vendor_id !== null &&
+        (typeof body.vendor_id !== 'string' || !body.vendor_id.trim())
+      ) {
         return NextResponse.json({ error: 'Invalid vendor' }, { status: 400 });
       }
-      const vendorId = body.vendor_id || null;
+      const vendorId = body.vendor_id ?? null;
       if (vendorId && vendorId !== existing.vendor_id) {
         const vendor = await prisma.vendor.findUnique({ where: { id: vendorId } });
         if (!vendor) return NextResponse.json({ error: 'Vendor not found' }, { status: 400 });
@@ -58,8 +61,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
       where: { id: params.mid, project_id: params.id },
       data,
     });
-    const action = body.paid === true && existing.paid === false ? 'mark_paid' : 'update';
-    await recordAudit(req, action, 'misc_expense', `${action === 'mark_paid' ? 'Marked misc expense paid' : 'Updated misc expense'} ₹${expense.amount}${expense.description ? ` — ${expense.description}` : ''}`, expense.id);
+    await recordAudit(req, 'update', 'misc_expense', `Updated misc expense ₹${expense.amount}${expense.description ? ` — ${expense.description}` : ''}`, expense.id);
     return NextResponse.json(expense);
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });

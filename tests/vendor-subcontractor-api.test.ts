@@ -266,7 +266,7 @@ test('transaction POST routes reject unknown and incompatible vendors and persis
       },
     });
 
-    for (const vendor_id of ['missing', 'incompatible', 42]) {
+    for (const vendor_id of ['', '   ', 'missing', 'incompatible', 42]) {
       const response = await route.POST(
         jsonRequest('http://localhost/api/projects/p1', 'POST', payload(config, vendor_id)),
         { params: { id: 'p1' } },
@@ -303,7 +303,7 @@ test('transaction PUT routes reject unknown and incompatible vendors without wri
       },
     });
 
-    for (const vendor_id of ['missing', 'incompatible', 42]) {
+    for (const vendor_id of ['', '   ', 'missing', 'incompatible', 42]) {
       const response = await route.PUT(
         jsonRequest('http://localhost/api/projects/p1', 'PUT', payload(config, vendor_id)),
         updateContext(config),
@@ -434,6 +434,91 @@ test('material and misc partial PUTs preserve omitted vendor_id and allow explic
     assert.equal(updateArgs[1].data.vendor_id, null);
     assert.equal(vendorQueries, 0);
   }
+});
+
+test('material PUT retains legacy numeric paid mark_paid audit semantics for partial updates', async () => {
+  const audits: any[][] = [];
+  const updateData: any[] = [];
+  const existing = {
+    id: 'transaction-1',
+    project_id: 'p1',
+    amount: 100,
+    description: 'Existing bill',
+    paid: true,
+    vendor_id: 'legacy-vendor',
+  };
+  const route = loadRoute('../app/api/projects/[id]/material-expenses/[eid]/route.ts', {
+    materialExpense: {
+      findFirst: async () => existing,
+      update: async (args: any) => {
+        updateData.push(args.data);
+        return { ...existing, ...args.data };
+      },
+    },
+  }, async (...args: any[]) => { audits.push(args); });
+
+  const markedPaid = await route.PUT(
+    jsonRequest('http://localhost/api/projects/p1', 'PUT', { paid: true, amount: 100 }),
+    { params: { id: 'p1', eid: 'transaction-1' } },
+  );
+  assert.equal(markedPaid.status, 200);
+  assert.deepEqual(updateData[0], { paid: true, amount: 100 });
+  assert.equal(Object.hasOwn(updateData[0], 'vendor_id'), false);
+  assert.deepEqual(audits[0].slice(1), [
+    'mark_paid',
+    'material_expense',
+    'Marked material expense paid ₹100 — Existing bill',
+    'transaction-1',
+  ]);
+
+  const updated = await route.PUT(
+    jsonRequest('http://localhost/api/projects/p1', 'PUT', { paid: true }),
+    { params: { id: 'p1', eid: 'transaction-1' } },
+  );
+  assert.equal(updated.status, 200);
+  assert.deepEqual(updateData[1], { paid: true });
+  assert.deepEqual(audits[1].slice(1), [
+    'update',
+    'material_expense',
+    'Updated material expense ₹100 — Existing bill',
+    'transaction-1',
+  ]);
+});
+
+test('misc PUT always uses the original update action and summary for partial mark-paid', async () => {
+  const audits: any[][] = [];
+  let updateData: any;
+  const existing = {
+    id: 'transaction-1',
+    project_id: 'p1',
+    amount: 100,
+    description: 'Existing bill',
+    paid: false,
+    vendor_id: 'legacy-vendor',
+  };
+  const route = loadRoute('../app/api/projects/[id]/misc-expenses/[mid]/route.ts', {
+    miscellaneousExpense: {
+      findFirst: async () => existing,
+      update: async (args: any) => {
+        updateData = args.data;
+        return { ...existing, ...args.data };
+      },
+    },
+  }, async (...args: any[]) => { audits.push(args); });
+
+  const response = await route.PUT(
+    jsonRequest('http://localhost/api/projects/p1', 'PUT', { paid: true, amount: 100 }),
+    { params: { id: 'p1', mid: 'transaction-1' } },
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(updateData, { paid: true, amount: 100 });
+  assert.equal(Object.hasOwn(updateData, 'vendor_id'), false);
+  assert.deepEqual(audits[0].slice(1), [
+    'update',
+    'misc_expense',
+    'Updated misc expense ₹100 — Existing bill',
+    'transaction-1',
+  ]);
 });
 
 test('subcontractor GET and all-transactions responses expose vendor attribution', async () => {

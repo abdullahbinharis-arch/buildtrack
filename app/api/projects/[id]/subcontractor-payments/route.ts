@@ -27,10 +27,13 @@ export async function POST(req: NextRequest, { params }: Params) {
     ) {
       return NextResponse.json({ error: 'Invalid payment data' }, { status: 400 });
     }
-    if (body.vendor_id !== undefined && body.vendor_id !== null && typeof body.vendor_id !== 'string') {
+    if (
+      body.vendor_id !== undefined && body.vendor_id !== null &&
+      (typeof body.vendor_id !== 'string' || !body.vendor_id.trim())
+    ) {
       return NextResponse.json({ error: 'Invalid vendor' }, { status: 400 });
     }
-    const vendorId = body.vendor_id || null;
+    const vendorId = body.vendor_id ?? null;
     if (vendorId) {
       const vendor = await prisma.vendor.findUnique({ where: { id: vendorId } });
       if (!vendor) return NextResponse.json({ error: 'Vendor not found' }, { status: 400 });

@@ -20,10 +20,13 @@ export async function PUT(req: NextRequest, { params }: Params) {
     if (!VALID_TYPES.includes(body.type)) {
       return NextResponse.json({ error: 'Invalid type' }, { status: 400 });
     }
-    if (body.vendor_id !== undefined && body.vendor_id !== null && typeof body.vendor_id !== 'string') {
+    if (
+      body.vendor_id !== undefined && body.vendor_id !== null &&
+      (typeof body.vendor_id !== 'string' || !body.vendor_id.trim())
+    ) {
       return NextResponse.json({ error: 'Invalid vendor' }, { status: 400 });
     }
-    const vendorId = body.vendor_id || null;
+    const vendorId = body.vendor_id ?? null;
     const existing = await prisma.subcontractorPayment.findFirst({
       where: { id: params.pid, project_id: params.id },
     });

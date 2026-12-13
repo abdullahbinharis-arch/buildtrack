@@ -212,7 +212,7 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
     await apiMutation(endpoint, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ paid: true }),
+      body: JSON.stringify({ paid: true, amount: row.amount }),
     });
     setToast('Marked as paid');
     fetchProject();
