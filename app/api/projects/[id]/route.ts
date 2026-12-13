@@ -46,7 +46,11 @@ export async function PUT(req: NextRequest, { params }: Params) {
 export async function DELETE(req: NextRequest, { params }: Params) {
   try {
     const project = await prisma.project.findUnique({ where: { id: params.id } });
-    await prisma.project.delete({ where: { id: params.id } });
+    await prisma.$transaction(async (tx) => {
+      await tx.ownerPayment.deleteMany({ where: { project_id: params.id } });
+      await tx.ownerDirectPayment.deleteMany({ where: { project_id: params.id } });
+      await tx.project.delete({ where: { id: params.id } });
+    });
     await recordAudit(req, 'delete', 'project', `Deleted project "${project?.name ?? params.id}" and all its records`, params.id);
     return NextResponse.json({ success: true });
   } catch (err) {
