@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { computeProjectStats } from '@/lib/project-stats';
+import { computeProjectStats, type ProjectStats } from '../lib/project-stats.ts';
 
 interface ProjectReportData {
   name: string;
@@ -16,6 +16,39 @@ interface ProjectReportData {
 
 function pdfCurrency(amount: number): string {
   return 'Rs.' + Math.round(amount).toLocaleString('en-IN');
+}
+
+export const REPORT_THEME = {
+  section: [15, 23, 42],
+  body: [51, 65, 85],
+  muted: [100, 116, 139],
+  border: [226, 232, 240],
+  tableHeader: [248, 250, 252],
+  tableHeaderText: [71, 85, 105],
+  success: [4, 120, 87],
+  danger: [225, 29, 72],
+  warning: [180, 83, 9],
+} as const;
+
+export interface ReportSummaryItem {
+  label: string;
+  value: string;
+  tone: 'neutral' | 'success' | 'danger' | 'warning';
+}
+
+export function buildReportSummary(calcs: ProjectStats): ReportSummaryItem[] {
+  return [
+    { label: 'Owner Direct', value: pdfCurrency(calcs.directCost), tone: 'neutral' },
+    { label: 'Owner Payments Received', value: pdfCurrency(calcs.received), tone: 'success' },
+    { label: 'Construction Cost', value: pdfCurrency(calcs.totalProjectCost), tone: 'neutral' },
+    { label: 'Commission Paid', value: pdfCurrency(calcs.commissionPaid), tone: 'neutral' },
+    { label: 'Liabilities', value: pdfCurrency(calcs.liabilities), tone: calcs.liabilities > 0 ? 'warning' : 'neutral' },
+    {
+      label: calcs.balanceInHand >= 0 ? 'Balance in Hand' : 'Deficit',
+      value: pdfCurrency(Math.abs(calcs.balanceInHand)),
+      tone: calcs.balanceInHand >= 0 ? 'success' : 'danger',
+    },
+  ];
 }
 
 function pdfDate(dateStr: string): string {
