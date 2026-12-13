@@ -60,82 +60,95 @@ function pdfDate(dateStr: string): string {
 export function generateProjectReport(data: ProjectReportData, periodLabel?: string): jsPDF {
   const doc = new jsPDF({ format: 'a4', unit: 'mm' });
   const pageWidth = doc.internal.pageSize.getWidth();
-  const margin = 20;
-  const contentWidth = pageWidth - margin * 2;
+  const margin = 14;
+  const contentWidth = pageWidth - 28;
   const calcs = computeProjectStats(data);
-
-  const brandColor: [number, number, number] = [79, 70, 229];
-  const darkText: [number, number, number] = [30, 41, 59];
-  const mutedText: [number, number, number] = [100, 116, 139];
 
   function sectionTitle(text: string, y: number) {
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
-    doc.setTextColor(...brandColor);
+    doc.setFontSize(11);
+    doc.setTextColor(...REPORT_THEME.section);
     doc.text(text, margin, y);
-    doc.setDrawColor(...brandColor);
-    doc.setLineWidth(0.5);
+    doc.setDrawColor(...REPORT_THEME.border);
+    doc.setLineWidth(0.2);
     doc.line(margin, y + 1, pageWidth - margin, y + 1);
     return y + 8;
   }
 
-  // ── Header ──
-  doc.setFillColor(...brandColor);
-  doc.rect(0, 0, pageWidth, 8, 'F');
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(...REPORT_THEME.section);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.text('BuildTrack', margin, 5.5);
-
-  doc.setTextColor(...darkText);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(22);
-  doc.text('Project Financial Report', margin, 24);
+  doc.text('BuildTrack', margin, 14);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(11);
-  doc.setTextColor(...mutedText);
-  doc.text('Project: ' + data.name, margin, 33);
-  doc.text('Generated: ' + pdfDate(new Date().toISOString()), margin, 40);
+  doc.setFontSize(7.5);
+  doc.setTextColor(...REPORT_THEME.muted);
+  doc.text('Track payments, expenses, and profitability', margin, 19);
 
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.5);
+  doc.setFontSize(7);
+  doc.text('PROJECT FINANCIAL REPORT', margin, 29);
 
-  let yPos = 53;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(20);
+  doc.setTextColor(...REPORT_THEME.section);
+  const titleLines = doc.splitTextToSize(data.name, contentWidth);
+  doc.text(titleLines, margin, 39);
+
+  const metadataY = 49 + (titleLines.length - 1) * 8;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...REPORT_THEME.muted);
+  doc.text('Generated: ' + pdfDate(new Date().toISOString()), margin, metadataY);
   if (periodLabel) {
-    doc.text('Period: ' + periodLabel, margin, 47);
-    doc.line(margin, 53, pageWidth - margin, 53);
-    yPos = 60;
-  } else {
-    doc.line(margin, 46, pageWidth - margin, 46);
+    doc.text('Period: ' + periodLabel, margin, metadataY + 5);
   }
 
-  // ── Cost Breakdown ──
+  const headerRuleY = metadataY + (periodLabel ? 10 : 5);
+  doc.setDrawColor(...REPORT_THEME.border);
+  doc.setLineWidth(0.2);
+  doc.line(margin, headerRuleY, pageWidth - margin, headerRuleY);
+  const headerEndY = headerRuleY + 5;
+
+  function drawSummary(items: ReportSummaryItem[], startY: number): number {
+    const cellWidth = contentWidth / items.length;
+    const cellHeight = 26;
+    items.forEach((item, index) => {
+      const x = margin + index * cellWidth;
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(...REPORT_THEME.border);
+      doc.setLineWidth(0.2);
+      doc.rect(x, startY, cellWidth, cellHeight, 'FD');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5);
+      doc.setTextColor(...REPORT_THEME.muted);
+      const labels = doc.splitTextToSize(item.label.toUpperCase(), cellWidth - 4);
+      doc.text(labels, x + 2, startY + 5);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      const color = item.tone === 'neutral' ? REPORT_THEME.section : REPORT_THEME[item.tone];
+      doc.setTextColor(...([...color] as [number, number, number]));
+      const value = doc.splitTextToSize(item.value, cellWidth - 4);
+      doc.text(value, x + 2, startY + 19);
+    });
+    return startY + cellHeight + 10;
+  }
+
+  let yPos = drawSummary(buildReportSummary(calcs), headerEndY);
+
   yPos = sectionTitle('Cost Breakdown', yPos) + 4;
 
-  function setRgb(r: number, g: number, b: number): void {
-    doc.setTextColor(r, g, b);
-  }
-  function setFillRgb(r: number, g: number, b: number): void {
-    doc.setFillColor(r, g, b);
-  }
-
-  function breakdownRow(label: string, amount: number, opts?: { bold?: boolean; color?: [number, number, number]; bg?: [number, number, number] }) {
+  function breakdownRow(label: string, amount: number, opts?: { bold?: boolean; color?: readonly [number, number, number]; bg?: [number, number, number] }) {
     const y = yPos + 3;
     const rowH = opts?.bg ? 8 : 5;
 
     if (opts?.bg) {
-      setFillRgb(opts.bg[0], opts.bg[1], opts.bg[2]);
+      doc.setFillColor(...opts.bg);
       doc.rect(margin - 2, y - 2, contentWidth + 4, rowH, 'F');
     }
 
     doc.setFont('helvetica', opts?.bold ? 'bold' : 'normal');
     doc.setFontSize(10);
-    if (opts?.color) {
-      setRgb(opts.color[0], opts.color[1], opts.color[2]);
-    } else {
-      doc.setTextColor(...darkText);
-    }
+    doc.setTextColor(...([...(opts?.color ?? REPORT_THEME.body)] as [number, number, number]));
     doc.text(label, margin, y + 1);
     doc.text(pdfCurrency(amount), pageWidth - margin, y + 1, { align: 'right' });
     yPos = y + rowH;
@@ -143,8 +156,8 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
 
   function drawSeparator() {
     yPos += 2;
-    doc.setDrawColor(200, 200, 200);
-    doc.setLineWidth(0.3);
+    doc.setDrawColor(...REPORT_THEME.border);
+    doc.setLineWidth(0.2);
     doc.line(margin, yPos, pageWidth - margin, yPos);
     yPos += 1;
   }
@@ -156,50 +169,33 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
 
   drawSeparator();
 
-  // Total Project Cost — bold
-  breakdownRow('Total Project Cost', calcs.totalProjectCost, { bold: true, bg: [245, 245, 250] });
+  breakdownRow('Total Project Cost', calcs.totalProjectCost, { bold: true, bg: [248, 250, 252] });
   yPos += 4;
 
-  // ── Cash Balance Breakdown ──
   yPos += 6;
   yPos = sectionTitle('Cash Balance Breakdown', yPos) + 4;
 
-  const red: [number, number, number] = [180, 30, 30];
-  const green: [number, number, number] = [15, 118, 110];
-
-  // Total Received (income/green)
-  breakdownRow('Total Received Payments', calcs.received, { bold: true, color: green });
-
-  // Expenses paid by contractor (paid sub + mat + misc in red)
-  breakdownRow('Expenses Paid by Contractor', calcs.contractorCost - calcs.liabilities, { color: red });
+  breakdownRow('Total Received Payments', calcs.received, { bold: true, color: REPORT_THEME.success });
+  breakdownRow('Expenses Paid by Contractor', calcs.contractorCost - calcs.liabilities, { color: REPORT_THEME.danger });
 
   drawSeparator();
 
-  // Commission Paid
-  breakdownRow('Commission Paid', calcs.commissionPaid, { bold: true, color: red });
+  breakdownRow('Commission Paid', calcs.commissionPaid, { bold: true, color: REPORT_THEME.danger });
 
-  // Credit bills still owed to vendors
   if (calcs.liabilities > 0) {
-    const amber: [number, number, number] = [180, 120, 10];
-    breakdownRow('Liabilities (Unpaid Credit Bills)', calcs.liabilities, { bold: true, color: amber });
+    breakdownRow('Liabilities (Unpaid Credit Bills)', calcs.liabilities, { bold: true, color: REPORT_THEME.warning });
   }
 
-  // Balance in Hand — highlighted
   const balLabel = calcs.balanceInHand >= 0 ? 'Balance in Hand' : 'Deficit';
   breakdownRow(balLabel, Math.abs(calcs.balanceInHand), {
     bold: true,
-    color: calcs.balanceInHand >= 0 ? green : red,
-    bg: [240, 253, 244],
+    color: calcs.balanceInHand >= 0 ? REPORT_THEME.success : REPORT_THEME.danger,
+    bg: calcs.balanceInHand >= 0 ? [236, 253, 245] : [255, 241, 242],
   });
 
   yPos += 6;
 
-  // ── Transaction tables ──
-  // Dummy autoTable to initialise lastAutoTable for the table functions below
-  autoTable(doc, { startY: 0, body: [], theme: 'plain' });
-  const tablesStartY = yPos + 4;
-  autoTable(doc, { startY: tablesStartY, body: [], theme: 'plain' });
-  let tableY = tablesStartY;
+  let tableY = yPos + 8;
 
   function addTable(
     title: string,
@@ -207,13 +203,16 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
     incomeCol: boolean,
   ) {
     if (rows.length === 0) return;
-    if (tableY > 235) { doc.addPage(); tableY = margin + 5; }
+    if (tableY + 22 > doc.internal.pageSize.getHeight() - 18) {
+      doc.addPage();
+      tableY = margin + 5;
+    }
 
     const secY = sectionTitle(title, tableY) + 2;
 
     autoTable(doc, {
       startY: secY,
-      margin: { left: margin, right: margin },
+      margin: { left: margin, right: margin, bottom: 18 },
       tableWidth: contentWidth,
       head: [['Date', 'Type', 'Description', 'Amount']],
       body: rows.map((r) => [
@@ -224,34 +223,40 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
       ]),
       theme: 'striped',
       headStyles: {
-        fillColor: brandColor,
-        fontSize: 8,
+        fillColor: [...REPORT_THEME.tableHeader] as [number, number, number],
+        fontSize: 7.5,
         fontStyle: 'bold',
-        textColor: [255, 255, 255] as [number, number, number],
-        cellPadding: { top: 3, bottom: 3, left: 3, right: 3 },
+        textColor: [...REPORT_THEME.tableHeaderText] as [number, number, number],
+        cellPadding: { top: 3, bottom: 3, left: 2.5, right: 2.5 },
       },
+      alternateRowStyles: { fillColor: [248, 250, 252] as [number, number, number] },
       styles: {
         fontSize: 8,
-        textColor: [30, 41, 59] as [number, number, number],
-        cellPadding: { top: 2, bottom: 2, left: 3, right: 3 },
+        textColor: [...REPORT_THEME.body] as [number, number, number],
+        lineColor: [...REPORT_THEME.border] as [number, number, number],
+        lineWidth: 0.1,
+        cellPadding: { top: 2.5, bottom: 2.5, left: 2.5, right: 2.5 },
+        overflow: 'linebreak',
       },
       columnStyles: {
-        0: { cellWidth: 28 },
-        1: { cellWidth: 30 },
-        2: { cellWidth: 'auto' as const },
-        3: { cellWidth: 30, halign: 'right' as const },
+        0: { cellWidth: 25 },
+        1: { cellWidth: 27 },
+        2: { cellWidth: 'auto' },
+        3: { cellWidth: 29, halign: 'right' },
       },
-      didParseCell: (data) => {
-        if (data.section === 'body' && data.column.index === 3) {
-          data.cell.styles.textColor = incomeCol ? [15, 118, 110] as [number, number, number] : [220, 38, 38] as [number, number, number];
+      rowPageBreak: 'avoid',
+      didParseCell: (cell) => {
+        if (cell.section === 'body' && cell.column.index === 3) {
+          cell.cell.styles.textColor = (incomeCol
+            ? [...REPORT_THEME.success]
+            : [...REPORT_THEME.body]) as [number, number, number];
+          cell.cell.styles.fontStyle = 'bold';
         }
       },
     });
-
-    tableY = doc.lastAutoTable.finalY + 6;
+    tableY = doc.lastAutoTable.finalY + 8;
   }
 
-  tableY += 4;
   addTable('Payments Received', data.owner_payments, true);
   addTable('Owner Direct Payments', data.owner_direct_payments, false);
   addTable('Subcontractor Payments', data.subcontractor_payments, false);
@@ -259,18 +264,14 @@ export function generateProjectReport(data: ProjectReportData, periodLabel?: str
   addTable('Miscellaneous Expenses', data.miscellaneous_expenses, false);
   addTable('Commission Payouts', data.commission_payouts, false);
 
-  // ── Page numbers ──
   const totalPages = doc.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
-    doc.setTextColor(148, 163, 184);
-    doc.text(
-      'BuildTrack - ' + data.name + ' - Page ' + i + ' of ' + totalPages,
-      margin,
-      doc.internal.pageSize.getHeight() - 8,
-    );
+    doc.setTextColor(...REPORT_THEME.muted);
+    doc.text('BuildTrack - ' + data.name, margin, doc.internal.pageSize.getHeight() - 8);
+    doc.text('Page ' + i + ' of ' + totalPages, pageWidth - margin, doc.internal.pageSize.getHeight() - 8, { align: 'right' });
   }
 
   return doc;

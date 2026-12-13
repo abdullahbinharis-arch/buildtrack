@@ -58,9 +58,84 @@ test('report generation retains the selected period and transaction tables', () 
     commission_payouts: [],
   }, '1 Dec 2026 to 13 Dec 2026');
   const pdf = doc.output();
-  assert.equal(doc.getNumberOfPages(), 1);
+  assert.equal(doc.getNumberOfPages(), 2);
   assert.match(pdf, /1 Dec 2026 to 13 Dec 2026/);
   assert.match(pdf, /Payments Received/);
   assert.match(pdf, /Material Expenses/);
   assert.match(pdf, /5Lts waterproof/);
+});
+
+function emptyProject(name = 'Akshaya Raha'): Parameters<typeof generateProjectReport>[0] {
+  return {
+    name,
+    estimated_value: 0,
+    commission_rate: 0,
+    owner_payments: [],
+    owner_direct_payments: [],
+    subcontractor_payments: [],
+    material_expenses: [],
+    miscellaneous_expenses: [],
+    commission_payouts: [],
+  };
+}
+
+test('report renders the neutral document header and six bordered summary cells', () => {
+  const pdf = generateProjectReport(emptyProject('A wrapped project name')).output();
+
+  assert.match(pdf, /\(Track payments, expenses, and profitability\) Tj/);
+  assert.match(pdf, /\(PROJECT FINANCIAL REPORT\) Tj/);
+  assert.match(pdf, /\(A wrapped project name\) Tj/);
+  assert.match(pdf, /\(OWNER DIRECT\) Tj/);
+  assert.match(pdf, /\(OWNER PAYMENTS/);
+  assert.match(pdf, /\(RECEIVED\) Tj/);
+  assert.ok((pdf.match(/\nB\n/g) ?? []).length >= 6);
+  assert.doesNotMatch(pdf, /0\.31 0\.27 0\.9 rg/);
+});
+
+test('breakdown rows use slate, emerald, amber, and rose semantically', () => {
+  const data = emptyProject();
+  data.material_expenses = [Object.assign(
+    { id: 'm1', date: '2026-12-01', amount: 2000, description: 'Credit bill' },
+    { paid: false },
+  )];
+  data.commission_payouts = [{ id: 'c1', date: '2026-12-02', amount: 500, description: 'Commission' }];
+  const pdf = generateProjectReport(data).output();
+
+  assert.match(pdf, /0\.97 0\.98 0\.99 rg/);
+  assert.match(pdf, /0\.882 0\.114 0\.282 rg/);
+  assert.match(pdf, /0\.706 0\.325 0\.035 rg/);
+  assert.match(pdf, /1\. 0\.95 0\.95 rg/);
+
+  const positiveData = emptyProject();
+  positiveData.owner_payments = [{ id: 'p1', date: '2026-12-01', amount: 5000 }];
+  const positivePdf = generateProjectReport(positiveData).output();
+  assert.match(positivePdf, /0\.016 0\.471 0\.341 rg/);
+  assert.match(positivePdf, /0\.93 0\.99 0\.96 rg/);
+});
+
+test('transaction tables use the shared palette without empty-table initialization warnings', () => {
+  const data = emptyProject();
+  data.owner_payments = [{ id: 'p1', date: '2026-12-01', amount: 5000 }];
+  const warnings: string[] = [];
+  const originalWarn = console.warn;
+  console.warn = (...args: unknown[]) => warnings.push(args.join(' '));
+  let pdf: string;
+  try {
+    pdf = generateProjectReport(data).output();
+  } finally {
+    console.warn = originalWarn;
+  }
+
+  assert.deepEqual(warnings, []);
+  assert.match(pdf, /0\.97 0\.98 0\.99 rg/);
+  assert.match(pdf, /0\.278 0\.333 0\.412 rg/);
+  assert.match(pdf, /0\.2 0\.255 0\.333 rg/);
+});
+
+test('footer keeps project identity left and page numbering separate on the right', () => {
+  const pdf = generateProjectReport(emptyProject()).output();
+
+  assert.match(pdf, /\(BuildTrack - Akshaya Raha\) Tj/);
+  assert.match(pdf, /\(Page 1 of 1\) Tj/);
+  assert.doesNotMatch(pdf, /\(BuildTrack - Akshaya Raha - Page 1 of 1\) Tj/);
 });
