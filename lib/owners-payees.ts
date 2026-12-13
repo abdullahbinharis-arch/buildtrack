@@ -1,6 +1,14 @@
 export type VendorKind = 'supplier' | 'subcontractor' | 'both';
 export type VendorUsage = 'material' | 'misc' | 'subcontractor';
 export interface OwnerOption { id: string; name: string }
+export interface ProjectOwnerRow {
+  id: string;
+  project_id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  created_at: string;
+}
 export interface VendorOption { id: string; name: string; kind: VendorKind }
 
 export function initialOwnerId(owners: OwnerOption[], current: string | null | undefined, editing: boolean): string {

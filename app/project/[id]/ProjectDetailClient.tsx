@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { TabNav } from '@/components/TabNav';
 import { PaymentForm, PaymentFormData } from '@/components/PaymentForm';
 import { ExpenseForm, ExpenseFormData } from '@/components/ExpenseForm';
-import { ProjectForm } from '@/components/ProjectForm';
+import { ProjectForm, type ProjectFormData } from '@/components/ProjectForm';
 import { DataTable } from '@/components/DataTable';
 import { DeleteConfirm } from '@/components/DeleteConfirm';
 import { Toast } from '@/components/ui/Toast';
@@ -15,9 +15,10 @@ import { cn, formatCurrency, formatDate } from '@/lib/utils';
 import { CATEGORY_STYLES, categoryBadgeClass, type CategoryKey } from '@/lib/category-styles';
 import { findDuplicateIds, findDuplicateMatch } from '@/lib/find-duplicates';
 import { DuplicateConfirm } from '@/components/DuplicateConfirm';
-import { apiFetch } from '@/lib/fetch-client';
+import { apiFetch, apiMutation } from '@/lib/fetch-client';
 import { generateProjectReport } from '@/lib/generate-report';
 import { computeProjectStats } from '@/lib/project-stats';
+import type { ProjectOwnerRow } from '@/lib/owners-payees';
 import {
   ArrowLeft,
   Trash2,
@@ -46,6 +47,7 @@ export interface ProjectWithRecords {
   estimated_value: number;
   commission_rate: number;
   archived: boolean;
+  owners: ProjectOwnerRow[];
   owner_payments: OwnerPaymentRow[];
   owner_direct_payments: OwnerDirectPaymentRow[];
   subcontractor_payments: SubcontractorPaymentRow[];
@@ -58,6 +60,8 @@ interface OwnerPaymentRow {
   id: string;
   date: string;
   amount: number;
+  owner_id: string | null;
+  owner: ProjectOwnerRow | null;
 }
 
 interface OwnerDirectPaymentRow {
@@ -65,6 +69,8 @@ interface OwnerDirectPaymentRow {
   date: string;
   amount: number;
   description: string | null;
+  owner_id: string | null;
+  owner: ProjectOwnerRow | null;
 }
 
 interface SubcontractorPaymentRow {
@@ -262,8 +268,8 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
 
   const cardTint = (row: { id: string }) => (dupIds.has(row.id) ? 'bg-amber-50/80' : '');
 
-  const handleUpdateProject = async (data: { name: string; estimated_value: number; commission_rate: number }) => {
-    await apiFetch(`/api/projects/${project.id}`, {
+  const handleUpdateProject = async (data: ProjectFormData) => {
+    await apiMutation(`/api/projects/${project.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -526,12 +532,12 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
   const dateCell = (row: { date: string }) => formatDate(row.date);
 
   const allTransactions = [
-    ...project.owner_payments.map((r) => ({ ...r, category: 'Owner Payment', description: null })),
-    ...project.owner_direct_payments.map((r) => ({ ...r, category: 'Owner Direct' })),
-    ...project.subcontractor_payments.map((r) => ({ ...r, category: 'Subcontractor' })),
-    ...project.material_expenses.map((r) => ({ ...r, category: 'Material' })),
-    ...project.miscellaneous_expenses.map((r) => ({ ...r, category: 'Misc' })),
-    ...project.commission_payouts.map((r) => ({ ...r, category: 'Commission Payout' })),
+    ...project.owner_payments.map((r) => ({ ...r, category: 'Owner Payment' as const, description: null })),
+    ...project.owner_direct_payments.map((r) => ({ ...r, category: 'Owner Direct' as const })),
+    ...project.subcontractor_payments.map((r) => ({ ...r, category: 'Subcontractor' as const })),
+    ...project.material_expenses.map((r) => ({ ...r, category: 'Material' as const })),
+    ...project.miscellaneous_expenses.map((r) => ({ ...r, category: 'Misc' as const })),
+    ...project.commission_payouts.map((r) => ({ ...r, category: 'Commission Payout' as const })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const editFromAll = (row: typeof allTransactions[number]) => {
@@ -784,6 +790,12 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
                 name: project.name,
                 estimated_value: project.estimated_value,
                 commission_rate: project.commission_rate,
+                owners: project.owners.map((owner) => ({
+                  id: owner.id,
+                  name: owner.name,
+                  phone: owner.phone ?? '',
+                  email: owner.email ?? '',
+                })),
               }}
               submitLabel="Save Changes"
               onSubmit={handleUpdateProject}

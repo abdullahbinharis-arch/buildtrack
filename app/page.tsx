@@ -7,8 +7,9 @@ export const dynamic = 'force-dynamic';
 async function getProjects() {
   const projects = await prisma.project.findMany({
     include: {
-      owner_payments: true,
-      owner_direct_payments: true,
+      owners: { orderBy: { created_at: 'asc' } },
+      owner_payments: { include: { owner: true } },
+      owner_direct_payments: { include: { owner: true } },
       subcontractor_payments: true,
       material_expenses: true,
       miscellaneous_expenses: true,

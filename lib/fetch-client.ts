@@ -25,3 +25,17 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit) {
 
   return fetch(input, { ...init, headers });
 }
+
+export async function apiMutation(input: RequestInfo | URL, init?: RequestInit) {
+  const res = await apiFetch(input, init);
+  if (!res.ok) {
+    let data: { error?: string } = {};
+    try {
+      data = await res.json();
+    } catch {
+      // Use the readable fallback when an upstream response is not JSON.
+    }
+    throw new Error(data.error || 'Request failed');
+  }
+  return res;
+}

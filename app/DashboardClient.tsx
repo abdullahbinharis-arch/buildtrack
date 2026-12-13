@@ -4,27 +4,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ProjectCard } from '@/components/ProjectCard';
-import { ProjectForm } from '@/components/ProjectForm';
+import { ProjectForm, type ProjectFormData } from '@/components/ProjectForm';
 import { formatCurrency } from '@/lib/utils';
-import { apiFetch } from '@/lib/fetch-client';
+import { apiFetch, apiMutation } from '@/lib/fetch-client';
+import type { ProjectSummary } from '@/lib/project-stats';
 import {
   Download, Plus, List, Store, Settings,
 } from 'lucide-react';
-
-interface ProjectSummary {
-  id: string;
-  name: string;
-  estimated_value: number;
-  commission_rate: number;
-  archived: boolean;
-  created_at: string;
-  total_received: number;
-  total_expenses: number;
-  total_project_cost?: number;
-  profit_loss: number;
-  commission_paid: number;
-  liabilities: number;
-}
 
 interface DashboardClientProps {
   initialProjects: ProjectSummary[];
@@ -53,8 +39,8 @@ export default function DashboardClient({ initialProjects }: DashboardClientProp
     setProjects(data);
   };
 
-  const handleCreate = async (payload: { name: string; estimated_value: number; commission_rate: number }) => {
-    await apiFetch('/api/projects', {
+  const handleCreate = async (payload: ProjectFormData) => {
+    await apiMutation('/api/projects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

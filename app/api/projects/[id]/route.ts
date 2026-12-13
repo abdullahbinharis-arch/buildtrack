@@ -8,8 +8,9 @@ export async function GET(_req: NextRequest, { params }: Params) {
   const project = await prisma.project.findUnique({
     where: { id: params.id },
     include: {
-      owner_payments: { orderBy: { date: 'desc' } },
-      owner_direct_payments: { orderBy: { date: 'desc' } },
+      owners: { orderBy: { created_at: 'asc' } },
+      owner_payments: { orderBy: { date: 'desc' }, include: { owner: true } },
+      owner_direct_payments: { orderBy: { date: 'desc' }, include: { owner: true } },
       subcontractor_payments: { orderBy: { date: 'desc' } },
       material_expenses: { orderBy: { date: 'desc' } },
       miscellaneous_expenses: { orderBy: { date: 'desc' } },
@@ -29,10 +30,71 @@ export async function PUT(req: NextRequest, { params }: Params) {
     if (typeof body.commission_rate === 'number') data.commission_rate = body.commission_rate;
     if (typeof body.archived === 'boolean') data.archived = body.archived;
 
-    const project = await prisma.project.update({
-      where: { id: params.id },
-      data,
-    });
+    let project;
+    if (body.owners !== undefined) {
+      if (!Array.isArray(body.owners)) {
+        return NextResponse.json({ error: 'Invalid owners' }, { status: 400 });
+      }
+      const owners: { id?: string; name: string; phone: string | null; email: string | null }[] = [];
+      for (const owner of body.owners) {
+        const name = typeof owner?.name === 'string' ? owner.name.trim() : '';
+        if (!name) {
+          return NextResponse.json({ error: 'Owner name is required' }, { status: 400 });
+        }
+        const phone = typeof owner.phone === 'string' ? owner.phone.trim() : '';
+        const email = typeof owner.email === 'string' ? owner.email.trim() : '';
+        owners.push({
+          id: typeof owner.id === 'string' && owner.id ? owner.id : undefined,
+          name,
+          phone: phone || null,
+          email: email || null,
+        });
+      }
+
+      const result = await prisma.$transaction(async (tx) => {
+        const existingOwners = await tx.projectOwner.findMany({ where: { project_id: params.id } });
+        if (owners.some((owner) => owner.id && !existingOwners.some((existing) => existing.id === owner.id))) {
+          return { project: null, error: 'One or more owners do not belong to this project', status: 400 };
+        }
+        const retainedIds = new Set(owners.flatMap((owner) => owner.id ? [owner.id] : []));
+        const removedOwners = existingOwners.filter((owner) => !retainedIds.has(owner.id));
+        for (const owner of removedOwners) {
+          const ownerPayments = await tx.ownerPayment.count({ where: { owner_id: owner.id } });
+          const ownerDirectPayments = await tx.ownerDirectPayment.count({ where: { owner_id: owner.id } });
+          if (ownerPayments + ownerDirectPayments > 0) {
+            return {
+              project: null,
+              error: `Owner "${owner.name}" has linked payments and cannot be removed`,
+              status: 409,
+            };
+          }
+        }
+
+        const updatedProject = await tx.project.update({ where: { id: params.id }, data });
+        for (const owner of owners) {
+          const ownerData = { name: owner.name, phone: owner.phone, email: owner.email };
+          if (owner.id) {
+            await tx.projectOwner.update({ where: { id: owner.id }, data: ownerData });
+          } else {
+            await tx.projectOwner.create({ data: { project_id: params.id, ...ownerData } });
+          }
+        }
+        if (removedOwners.length > 0) {
+          await tx.projectOwner.deleteMany({ where: { id: { in: removedOwners.map((owner) => owner.id) } } });
+        }
+        return { project: updatedProject, error: null, status: 200 };
+      });
+      if (!result.project) {
+        return NextResponse.json({ error: result.error }, { status: result.status });
+      }
+      project = result.project;
+    } else {
+      project = await prisma.project.update({
+        where: { id: params.id },
+        data,
+      });
+    }
+
     const what = typeof body.archived === 'boolean'
       ? (body.archived ? `Archived project "${project.name}"` : `Unarchived project "${project.name}"`)
       : `Edited project "${project.name}"`;

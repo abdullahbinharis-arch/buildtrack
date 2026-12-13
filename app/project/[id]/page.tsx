@@ -12,8 +12,9 @@ async function getProject(id: string): Promise<ProjectWithRecords | null> {
   const project = await prisma.project.findUnique({
     where: { id },
     include: {
-      owner_payments: { orderBy: { date: 'desc' } },
-      owner_direct_payments: { orderBy: { date: 'desc' } },
+      owners: { orderBy: { created_at: 'asc' } },
+      owner_payments: { orderBy: { date: 'desc' }, include: { owner: true } },
+      owner_direct_payments: { orderBy: { date: 'desc' }, include: { owner: true } },
       subcontractor_payments: { orderBy: { date: 'desc' } },
       material_expenses: { orderBy: { date: 'desc' } },
       miscellaneous_expenses: { orderBy: { date: 'desc' } },
@@ -23,15 +24,23 @@ async function getProject(id: string): Promise<ProjectWithRecords | null> {
 
   if (!project) return null;
 
+  const serializeOwner = (owner: typeof project.owners[number]) => ({
+    ...owner,
+    created_at: owner.created_at.toISOString(),
+  });
+
   return {
     ...project,
+    owners: project.owners.map(serializeOwner),
     owner_payments: project.owner_payments.map((p) => ({
       ...p,
       date: p.date.toISOString(),
+      owner: p.owner ? serializeOwner(p.owner) : null,
     })),
     owner_direct_payments: project.owner_direct_payments.map((p) => ({
       ...p,
       date: p.date.toISOString(),
+      owner: p.owner ? serializeOwner(p.owner) : null,
     })),
     subcontractor_payments: project.subcontractor_payments.map((p) => ({
       ...p,

@@ -1,3 +1,5 @@
+import type { ProjectOwnerRow } from './owners-payees';
+
 /**
  * Single source of truth for all project financial calculations.
  *
@@ -90,6 +92,7 @@ export interface ProjectSummary {
   commission_rate: number;
   archived: boolean;
   created_at: string;
+  owners: ProjectOwnerRow[];
   total_received: number;
   total_expenses: number;
   total_project_cost: number;
@@ -105,6 +108,7 @@ export interface SummarySource extends ProjectStatsInput {
   commission_rate: number;
   archived: boolean;
   created_at: Date;
+  owners?: (Omit<ProjectOwnerRow, 'created_at'> & { created_at: Date })[];
 }
 
 export function toProjectSummary(p: SummarySource): ProjectSummary {
@@ -116,6 +120,7 @@ export function toProjectSummary(p: SummarySource): ProjectSummary {
     commission_rate: p.commission_rate,
     archived: p.archived,
     created_at: p.created_at.toISOString(),
+    owners: (p.owners ?? []).map((owner) => ({ ...owner, created_at: owner.created_at.toISOString() })),
     total_received: s.received,
     // "Construction Cost" = the project's full build spend, incl. owner-direct.
     total_expenses: s.totalProjectCost,

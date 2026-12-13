@@ -59,6 +59,14 @@ test('toProjectSummary maps stats to the flat API/dashboard shape', () => {
     commission_rate: 11,
     archived: false,
     created_at: new Date('2026-08-12T00:00:00Z'),
+    owners: [{
+      id: 'owner-asha',
+      project_id: 'proj-mehfil',
+      name: 'Asha',
+      phone: null,
+      email: 'asha@example.com',
+      created_at: new Date('2026-08-12T01:00:00Z'),
+    }],
   });
   assert.deepEqual(summary, {
     id: 'proj-mehfil',
@@ -67,6 +75,14 @@ test('toProjectSummary maps stats to the flat API/dashboard shape', () => {
     commission_rate: 11,
     archived: false,
     created_at: '2026-08-12T00:00:00.000Z',
+    owners: [{
+      id: 'owner-asha',
+      project_id: 'proj-mehfil',
+      name: 'Asha',
+      phone: null,
+      email: 'asha@example.com',
+      created_at: '2026-08-12T01:00:00.000Z',
+    }],
     total_received: 425000,
     // Construction Cost card = full build spend incl. owner-direct
     total_expenses: 574212,
