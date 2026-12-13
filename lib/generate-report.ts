@@ -1,4 +1,4 @@
-import jsPDF from 'jspdf';
+import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { computeProjectStats, type ProjectStats } from '../lib/project-stats.ts';
 
