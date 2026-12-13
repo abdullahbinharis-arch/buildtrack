@@ -12,9 +12,14 @@ const nativeRequire = createRequire(import.meta.url);
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const moduleCache = new Map<string, any>();
 
-function loadModule(file: string): any {
-  if (moduleCache.has(file)) return moduleCache.get(file);
-  const source = readFileSync(file, 'utf8');
+function loadModule(file: string, initialError?: string): any {
+  const cacheKey = initialError ? `${file}?error=${initialError}` : file;
+  if (moduleCache.has(cacheKey)) return moduleCache.get(cacheKey);
+  const originalSource = readFileSync(file, 'utf8');
+  const source = initialError
+    ? originalSource.replace('useState<string | null>(null)', `useState<string | null>(${JSON.stringify(initialError)})`)
+    : originalSource;
+  if (initialError) assert.notEqual(source, originalSource, 'Controlled error-state seam must initialize the real form error state');
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
@@ -24,7 +29,7 @@ function loadModule(file: string): any {
     },
   });
   const loaded = { exports: {} as any };
-  moduleCache.set(file, loaded.exports);
+  moduleCache.set(cacheKey, loaded.exports);
   const requireModule = (id: string) => {
     if (!id.startsWith('.') && !id.startsWith('@/')) return nativeRequire(id);
     const base = id.startsWith('@/')
@@ -35,13 +40,17 @@ function loadModule(file: string): any {
     return loadModule(target);
   };
   new Function('exports', 'module', 'require', outputText)(loaded.exports, loaded, requireModule);
-  moduleCache.set(file, loaded.exports);
+  moduleCache.set(cacheKey, loaded.exports);
   return loaded.exports;
 }
 
+const paymentFormPath = fileURLToPath(new URL('../components/PaymentForm.tsx', import.meta.url));
+const expenseFormPath = fileURLToPath(new URL('../components/ExpenseForm.tsx', import.meta.url));
 const { ProjectForm } = loadModule(fileURLToPath(new URL('../components/ProjectForm.tsx', import.meta.url)));
-const { PaymentForm } = loadModule(fileURLToPath(new URL('../components/PaymentForm.tsx', import.meta.url)));
-const { ExpenseForm } = loadModule(fileURLToPath(new URL('../components/ExpenseForm.tsx', import.meta.url)));
+const { PaymentForm } = loadModule(paymentFormPath);
+const { ExpenseForm } = loadModule(expenseFormPath);
+const { PaymentForm: PaymentFormWithError } = loadModule(paymentFormPath, 'Unable to save payment');
+const { ExpenseForm: ExpenseFormWithError } = loadModule(expenseFormPath, 'Unable to save expense');
 const owners = [{ id: 'o1', name: 'Asha' }, { id: 'o2', name: 'Joseph' }];
 
 function render(Component: any, props: Record<string, unknown> = {}) {
@@ -138,4 +147,22 @@ test('ProjectForm uses compact controls and full-width narrow-screen actions', (
   for (const button of [submit, cancel]) {
     assert.match(button, /class="[^"]*min-h-\[44px\][^"]*w-full[^"]*sm:min-h-10[^"]*sm:w-auto/);
   }
+});
+
+function assertVisibleErrorAfterActions(html: string, message: string) {
+  assertResponsiveActions(html);
+  assert.match(html, new RegExp(`</button></div></div><p role="alert" class="mt-3 text-sm text-red-600">${message}</p></form>`));
+  assert.doesNotMatch(html, /role="alert" class="[^"]*col-span/);
+}
+
+test('PaymentForm keeps actions in the desktop field grid when an error is visible', () => {
+  const html = render(PaymentFormWithError, { owners });
+  assertVisibleErrorAfterActions(html, 'Unable to save payment');
+  assert.match(html, /lg:grid-cols-\[repeat\(3,minmax\(0,1fr\)\)_auto\]/);
+});
+
+test('ExpenseForm keeps actions in the wide field grid when an error is visible', () => {
+  const html = render(ExpenseFormWithError, { showPaidToggle: true, showVendorSelect: true });
+  assertVisibleErrorAfterActions(html, 'Unable to save expense');
+  assert.match(html, /xl:grid-cols-\[minmax\(130px,0\.8fr\)_minmax\(110px,0\.7fr\)_minmax\(160px,1fr\)_minmax\(150px,1fr\)_auto_auto\]/);
 });

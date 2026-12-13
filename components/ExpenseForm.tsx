@@ -154,7 +154,6 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
             </div>
           </div>
         )}
-        {error && <p role="alert" className="text-sm text-red-600 sm:col-span-2 lg:col-span-full">{error}</p>}
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <button
             type="submit"
@@ -174,6 +173,7 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
           )}
         </div>
       </div>
+      {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
     </form>
   );
 }
