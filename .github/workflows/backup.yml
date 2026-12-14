@@ -26,13 +26,20 @@ jobs:
           DATE=$(date -u +%Y-%m-%d)
           git config user.name "buildtrack-backup"
           git config user.email "backup@buildtrack.local"
-          git fetch origin backups || true
-          git checkout --orphan backups-new
-          git rm -rf . 2>/dev/null || true
+          if git fetch origin backups; then
+            git checkout -B backups origin/backups
+          else
+            git checkout --orphan backups
+            git rm -rf . 2>/dev/null || true
+          fi
           mkdir -p backups
           mv backup.xlsx "backups/BuildTrack_${DATE}.xlsx"
           # Keep the 90 most recent backups
-          cd backups && ls -1t *.xlsx | tail -n +91 | xargs -r rm -- && cd ..
-          git add backups
+          find backups -maxdepth 1 -type f -name 'BuildTrack_*.xlsx' | sort -r | tail -n +91 | xargs -r rm --
+          git add -A backups
+          if git diff --cached --quiet; then
+            echo "Backup is unchanged"
+            exit 0
+          fi
           git commit -m "Daily backup ${DATE}"
-          git push origin HEAD:backups --force
+          git push origin HEAD:backups
