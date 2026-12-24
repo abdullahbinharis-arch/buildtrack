@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DataTable } from '@/components/DataTable';
 import { Card, CardTitle, CardDescription } from '@/components/ui/Card';
@@ -207,7 +208,11 @@ export default function VendorsClient() {
           </div>
           <DataTable
             columns={[
-              { key: 'name', label: 'Vendor' },
+              { key: 'name', label: 'Vendor', render: (vendor) => (
+                <Link href={`/vendors/${vendor.id}`} className="font-medium text-slate-900 hover:underline">
+                  {vendor.name}
+                </Link>
+              ) },
               { key: 'kind', label: 'Type', render: (vendor) => KIND_LABELS[vendor.kind] },
               {
                 key: 'id',
