@@ -113,7 +113,7 @@ test('owner selectors are omitted for legacy projects without owners', () => {
   assert.doesNotMatch(render(ExpenseForm, { owners: [], hideDescription: true }), />Owner</);
 });
 
-test('PaymentForm shows a subcontractor selector and retains a narrowed current vendor as disabled', () => {
+test('PaymentForm shows a typing autofill combobox for Subcontractor and marks a narrowed current vendor as legacy', () => {
   const html = render(PaymentForm, {
     showType: true,
     initial: {
@@ -127,14 +127,27 @@ test('PaymentForm shows a subcontractor selector and retains a narrowed current 
 
   assert.match(html, />Subcontractor</);
   assert.match(html, />Labour\+Material</);
-  assertSelected(html, 'supplier-1');
+  assert.doesNotMatch(html, /<option(?=[^>]*value="supplier-1")/);
+  assert.match(html, />\(legacy\)</);
   assert.match(
     html,
-    /<option(?=[^>]*value="supplier-1")(?=[^>]*disabled="")[^>]*>Legacy Store/,
+    /<input(?=[^>]*role="combobox")(?=[^>]*aria-autocomplete="list")(?=[^>]*value="Legacy Store")(?=[^>]*data-vendor-id="supplier-1")(?=[^>]*data-vendor-legacy="true")[^>]*>/,
+  );
+  assert.match(html, /aria-label="Clear vendor"/);
+});
+
+test('ExpenseForm renders a typing autofill combobox for Vendor (optional)', () => {
+  const html = render(ExpenseForm, { showVendorSelect: true });
+  assert.match(html, />Vendor \(optional\)</);
+  assert.doesNotMatch(html, /<select\b/);
+  assert.doesNotMatch(html, /— None —<\/option>/);
+  assert.match(
+    html,
+    /<input(?=[^>]*role="combobox")(?=[^>]*aria-autocomplete="list")(?=[^>]*aria-expanded="false")(?=[^>]*placeholder="None — type to search")[^>]*>/,
   );
 });
 
-test('ExpenseForm retains an incompatible current supplier link as a disabled legacy option', () => {
+test('ExpenseForm retains an incompatible current supplier link as a legacy combobox value', () => {
   const html = render(ExpenseForm, {
     showVendorSelect: true,
     initial: {
@@ -146,11 +159,13 @@ test('ExpenseForm retains an incompatible current supplier link as a disabled le
   });
 
   assert.match(html, />Vendor \(optional\)</);
-  assertSelected(html, 'worker-1');
+  assert.match(html, />\(legacy\)</);
+  assert.doesNotMatch(html, /<option[^>]*>— None —<\/option>/);
   assert.match(
     html,
-    /<option(?=[^>]*value="worker-1")(?=[^>]*disabled="")[^>]*>Legacy Worker/,
+    /<input(?=[^>]*role="combobox")(?=[^>]*value="Legacy Worker")(?=[^>]*data-vendor-id="worker-1")(?=[^>]*data-vendor-legacy="true")[^>]*>/,
   );
+  assert.match(html, /aria-label="Clear vendor"/);
 });
 
 test('compatible currently linked vendors remain enabled while editing', () => {
@@ -164,8 +179,12 @@ test('compatible currently linked vendors remain enabled while editing', () => {
       vendor: { id: 'both-1', name: 'Build Co', kind: 'both' },
     },
   });
-  assertSelected(payment, 'both-1');
-  assert.doesNotMatch(payment, /<option(?=[^>]*value="both-1")(?=[^>]*disabled="")/);
+  assert.match(
+    payment,
+    /<input(?=[^>]*role="combobox")(?=[^>]*value="Build Co")(?=[^>]*data-vendor-id="both-1")[^>]*>/,
+  );
+  assert.doesNotMatch(payment, /data-vendor-legacy="true"/);
+  assert.doesNotMatch(payment, />\(legacy\)</);
 
   const expense = render(ExpenseForm, {
     showVendorSelect: true,
@@ -176,6 +195,10 @@ test('compatible currently linked vendors remain enabled while editing', () => {
       vendor: { id: 'both-1', name: 'Build Co', kind: 'both' },
     },
   });
-  assertSelected(expense, 'both-1');
-  assert.doesNotMatch(expense, /<option(?=[^>]*value="both-1")(?=[^>]*disabled="")/);
+  assert.match(
+    expense,
+    /<input(?=[^>]*role="combobox")(?=[^>]*value="Build Co")(?=[^>]*data-vendor-id="both-1")[^>]*>/,
+  );
+  assert.doesNotMatch(expense, /data-vendor-legacy="true"/);
+  assert.doesNotMatch(expense, />\(legacy\)</);
 });

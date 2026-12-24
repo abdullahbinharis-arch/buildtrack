@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Input } from './ui/Input';
 import { Select } from './ui/Select';
+import { VendorAutocomplete } from './VendorAutocomplete';
 import { apiFetch } from '@/lib/fetch-client';
 import {
   initialOwnerId,
   ownerSelectionError,
-  vendorSelectionError,
+  resolveVendorInput,
   visibleVendors,
   type OwnerOption,
   type VendorOption,
@@ -38,7 +39,7 @@ interface ExpenseFormProps {
   hideDescription?: boolean;
   /** Shows a Paid / Credit (pay later) toggle for bill-style expenses. */
   showPaidToggle?: boolean;
-  /** Shows a vendor dropdown (material / misc bills). */
+  /** Shows a vendor autocomplete input (material / misc bills). */
   showVendorSelect?: boolean;
 }
 
@@ -52,6 +53,7 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [vendorId, setVendorId] = useState<string>(initial?.vendor_id ?? '');
+  const [vendorInput, setVendorInput] = useState<string>(initial?.vendor?.name ?? '');
   const [vendors, setVendors] = useState<VendorOption[]>([]);
   const [ownerId, setOwnerId] = useState(() => initialOwnerId(owners, initial?.owner_id, Boolean(initial)));
 
@@ -83,6 +85,13 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
       setError(ownerError);
       return;
     }
+    const vendorResolution = showVendorSelect
+      ? resolveVendorInput(vendors, 'material', vendorId, vendorInput, initial?.vendor)
+      : { vendorId: null, error: null };
+    if (vendorResolution.error) {
+      setError(vendorResolution.error);
+      return;
+    }
     setSaving(true);
     try {
       await onSubmit({
@@ -90,7 +99,7 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
         date,
         description: hideDescription ? undefined : description,
         paid: showPaidToggle ? paid : undefined,
-        vendor_id: showVendorSelect ? (vendorId || null) : undefined,
+        vendor_id: showVendorSelect ? vendorResolution.vendorId : undefined,
         owner_id: owners.length > 0 ? (ownerId || null) : undefined,
       });
     } catch (err) {
@@ -117,17 +126,20 @@ export function ExpenseForm({ initial, owners = [], onSubmit, onCancel, hideDesc
           </Select>
         )}
         {showVendorSelect && (
-          <Select compact label="Vendor (optional)" value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
-            <option value="">— None —</option>
-            {vendorOptions.map((vendor) => {
-              const legacy = vendorSelectionError(vendor, 'material') !== null;
-              return (
-                <option key={vendor.id} value={vendor.id} disabled={legacy}>
-                  {vendor.name}{legacy ? ' (legacy)' : ''}
-                </option>
-              );
-            })}
-          </Select>
+          <VendorAutocomplete
+            compact
+            label="Vendor (optional)"
+            vendors={vendorOptions}
+            usage="material"
+            value={vendorId}
+            inputValue={vendorInput}
+            currentVendor={initial?.vendor}
+            onChange={({ vendorId: nextVendorId, inputValue: nextInputValue }) => {
+              setVendorId(nextVendorId);
+              setVendorInput(nextInputValue);
+            }}
+            onClearError={() => setError(null)}
+          />
         )}
         {showPaidToggle && (
           <div className="space-y-1.5">

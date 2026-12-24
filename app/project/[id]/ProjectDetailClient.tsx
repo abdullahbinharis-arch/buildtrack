@@ -822,8 +822,8 @@ export default function ProjectDetailClient({ initialProject }: ProjectDetailCli
       )}
 
       {/* Tabs */}
-      <Card className="mt-6 overflow-hidden p-0">
-        <div className="bg-white/40 px-3 pt-3 pb-1 sm:px-4">
+      <Card className="mt-6 p-0">
+        <div className="rounded-t-lg bg-white/40 px-3 pt-3 pb-1 sm:px-4">
           <TabNav
             tabs={TABS}
             active={activeTab}

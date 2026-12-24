@@ -89,6 +89,78 @@ export function visibleVendors(vendors: VendorOption[], usage: VendorUsage, curr
   return allowed;
 }
 
+export function filterVendorSuggestions(
+  vendors: VendorOption[],
+  query: string,
+  options?: { selectedVendorName?: string | null },
+): VendorOption[] {
+  const trimmed = query.trim().toLowerCase();
+  if (!trimmed) return vendors;
+  if (
+    options?.selectedVendorName &&
+    options.selectedVendorName.trim().toLowerCase() === trimmed
+  ) {
+    return vendors;
+  }
+  const prefixMatches: VendorOption[] = [];
+  const substringMatches: VendorOption[] = [];
+  for (const vendor of vendors) {
+    const name = vendor.name.toLowerCase();
+    if (name.startsWith(trimmed)) {
+      prefixMatches.push(vendor);
+    } else if (name.includes(trimmed)) {
+      substringMatches.push(vendor);
+    }
+  }
+  return [...prefixMatches, ...substringMatches];
+}
+
+export interface VendorInputResolution {
+  vendorId: string | null;
+  error: string | null;
+}
+
+export function resolveVendorInput(
+  vendors: VendorOption[],
+  usage: VendorUsage,
+  selectedVendorId: string,
+  inputValue: string,
+  currentVendor?: VendorOption | null,
+): VendorInputResolution {
+  const trimmed = inputValue.trim();
+  if (!trimmed) return { vendorId: null, error: null };
+
+  const normalized = trimmed.toLowerCase();
+  const knownVendors = currentVendor && !vendors.some(v => v.id === currentVendor.id)
+    ? [...vendors, currentVendor]
+    : vendors;
+
+  if (selectedVendorId) {
+    const selected = knownVendors.find(v => v.id === selectedVendorId) ?? null;
+    if (selected && selected.name.trim().toLowerCase() === normalized) {
+      const isUnchangedLegacy = currentVendor?.id === selected.id;
+      const err = isUnchangedLegacy ? null : vendorSelectionError(selected, usage);
+      return err ? { vendorId: null, error: err } : { vendorId: selected.id, error: null };
+    }
+  }
+
+  const exactMatches = knownVendors.filter(v => v.name.trim().toLowerCase() === normalized);
+  const eligibleMatches = exactMatches.filter(v => vendorSelectionError(v, usage) === null);
+  if (eligibleMatches.length === 1) {
+    return { vendorId: eligibleMatches[0].id, error: null };
+  }
+  if (eligibleMatches.length > 1) {
+    return { vendorId: null, error: 'Multiple vendors match this name — select one from the list' };
+  }
+  if (exactMatches.length > 0) {
+    if (currentVendor && exactMatches.some(v => v.id === currentVendor.id)) {
+      return { vendorId: currentVendor.id, error: null };
+    }
+    return { vendorId: null, error: vendorSelectionError(exactMatches[0], usage) };
+  }
+  return { vendorId: null, error: 'Select a matching vendor from the list or leave blank' };
+}
+
 export interface VendorSpendTransaction {
   vendor_id: string | null;
   amount: number;

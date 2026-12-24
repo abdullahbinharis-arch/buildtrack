@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Input } from './ui/Input';
 import { Select } from './ui/Select';
+import { VendorAutocomplete } from './VendorAutocomplete';
 import { apiFetch } from '@/lib/fetch-client';
 import {
   initialOwnerId,
   ownerSelectionError,
-  vendorSelectionError,
+  resolveVendorInput,
   visibleVendors,
   type OwnerOption,
   type VendorOption,
@@ -54,6 +55,7 @@ export function PaymentForm({ initial, owners = [], showType = false, onSubmit, 
   const [description, setDescription] = useState<string>(initial?.description ?? '');
   const [ownerId, setOwnerId] = useState(() => initialOwnerId(owners, initial?.owner_id, Boolean(initial)));
   const [vendorId, setVendorId] = useState(initial?.vendor_id ?? '');
+  const [vendorInput, setVendorInput] = useState<string>(initial?.vendor?.name ?? '');
   const [vendors, setVendors] = useState<VendorOption[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,8 +86,15 @@ export function PaymentForm({ initial, owners = [], showType = false, onSubmit, 
     }
     setSaving(true);
     try {
+      const vendorResolution = showType
+        ? resolveVendorInput(vendors, 'subcontractor', vendorId, vendorInput, initial?.vendor)
+        : { vendorId: null, error: null };
+      if (vendorResolution.error) {
+        setError(vendorResolution.error);
+        return;
+      }
       const payload: PaymentFormData = showType
-        ? { amount: Number(amount), date, type: type as PaymentType, description, vendor_id: vendorId || null }
+        ? { amount: Number(amount), date, type: type as PaymentType, description, vendor_id: vendorResolution.vendorId }
         : { amount: Number(amount), date, owner_id: owners.length > 0 ? (ownerId || null) : undefined };
       await onSubmit(payload);
     } catch (err) {
@@ -114,17 +123,20 @@ export function PaymentForm({ initial, owners = [], showType = false, onSubmit, 
               <option value="Labour">Labour</option>
               <option value="Labour+Material">Labour+Material</option>
             </Select>
-            <Select compact label="Subcontractor" value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
-              <option value="">— None —</option>
-              {vendorOptions.map((vendor) => {
-                const legacy = vendorSelectionError(vendor, 'subcontractor') !== null;
-                return (
-                  <option key={vendor.id} value={vendor.id} disabled={legacy}>
-                    {vendor.name}{legacy ? ' (legacy)' : ''}
-                  </option>
-                );
-              })}
-            </Select>
+            <VendorAutocomplete
+              compact
+              label="Subcontractor"
+              vendors={vendorOptions}
+              usage="subcontractor"
+              value={vendorId}
+              inputValue={vendorInput}
+              currentVendor={initial?.vendor}
+              onChange={({ vendorId: nextVendorId, inputValue: nextInputValue }) => {
+                setVendorId(nextVendorId);
+                setVendorInput(nextInputValue);
+              }}
+              onClearError={() => setError(null)}
+            />
             <Input compact label="Description" placeholder="Optional description" value={description} onChange={(e) => setDescription(e.target.value)} />
           </>
         )}

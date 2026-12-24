@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  initialOwnerId, ownerDisplayName, ownerSelectionError, vendorSelectionError, visibleVendors,
+  filterVendorSuggestions,
+  initialOwnerId,
+  ownerDisplayName,
+  ownerSelectionError,
+  resolveVendorInput,
+  vendorSelectionError,
+  visibleVendors,
 } from '../lib/owners-payees.ts';
 
 const owners = [{ id: 'o1', name: 'Asha' }, { id: 'o2', name: 'Joseph' }];
@@ -52,4 +58,58 @@ test('vendor totals include every linked transaction and key projects by ID desp
   assert.deepEqual(Array.from(spend.get('v1')?.projects ?? []).sort(), ['p1', 'p2']);
   assert.equal(spend.get('v2')?.total, 75);
   assert.equal(spend.has('null'), false);
+});
+
+test('vendor suggestions filter case-insensitively with prefix matches first and show all when matching selected name', () => {
+  const vendors = [
+    { id: 'v1', name: 'Lab Hardware', kind: 'supplier' as const },
+    { id: 'v2', name: 'ABC Traders', kind: 'supplier' as const },
+    { id: 'v3', name: 'Global Cement', kind: 'both' as const },
+  ];
+
+  assert.deepEqual(filterVendorSuggestions(vendors, '').map(v => v.id), ['v1', 'v2', 'v3']);
+  assert.deepEqual(filterVendorSuggestions(vendors, '   ').map(v => v.id), ['v1', 'v2', 'v3']);
+  assert.deepEqual(filterVendorSuggestions(vendors, 'ab').map(v => v.id), ['v2', 'v1']);
+  assert.deepEqual(filterVendorSuggestions(vendors, 'cem').map(v => v.id), ['v3']);
+  assert.deepEqual(filterVendorSuggestions(vendors, 'xyz').map(v => v.id), []);
+  assert.deepEqual(
+    filterVendorSuggestions(vendors, 'abc traders', { selectedVendorName: 'ABC Traders' }).map(v => v.id),
+    ['v1', 'v2', 'v3'],
+  );
+});
+
+test('vendor input resolution preserves valid and legacy links, matches exact names, and rejects invalid text', () => {
+  const supplier = { id: 's1', name: 'ABC Hardware', kind: 'supplier' as const };
+  const duplicate = { id: 's2', name: 'Dup Supply', kind: 'supplier' as const };
+  const duplicate2 = { id: 's3', name: 'Dup Supply', kind: 'both' as const };
+  const worker = { id: 'w1', name: 'Legacy Worker', kind: 'subcontractor' as const };
+  const vendors = [supplier, duplicate, duplicate2, worker];
+
+  assert.deepEqual(resolveVendorInput(vendors, 'material', '', '   '), { vendorId: null, error: null });
+  assert.deepEqual(resolveVendorInput(vendors, 'material', 's1', 'ABC Hardware'), { vendorId: 's1', error: null });
+  assert.deepEqual(resolveVendorInput(vendors, 'material', '', 'abc hardware'), { vendorId: 's1', error: null });
+  assert.deepEqual(
+    resolveVendorInput(vendors, 'material', 's2', 'Dup Supply'),
+    { vendorId: 's2', error: null },
+  );
+  assert.deepEqual(
+    resolveVendorInput(vendors, 'material', '', 'dup supply'),
+    { vendorId: null, error: 'Multiple vendors match this name — select one from the list' },
+  );
+  assert.deepEqual(
+    resolveVendorInput(vendors, 'material', 'w1', 'Legacy Worker', worker),
+    { vendorId: 'w1', error: null },
+  );
+  assert.deepEqual(
+    resolveVendorInput([], 'material', 'w1', 'Legacy Worker', worker),
+    { vendorId: 'w1', error: null },
+  );
+  assert.deepEqual(
+    resolveVendorInput(vendors, 'material', '', 'Legacy Worker'),
+    { vendorId: null, error: 'Selected vendor cannot be used as a supplier' },
+  );
+  assert.deepEqual(
+    resolveVendorInput(vendors, 'material', '', 'ABC Hard'),
+    { vendorId: null, error: 'Select a matching vendor from the list or leave blank' },
+  );
 });
