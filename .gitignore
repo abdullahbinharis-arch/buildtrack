@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Keep .env out of git
 .env
+
+# Local backup workbooks (financial data, keep local)
+data/backup/*.xlsx
