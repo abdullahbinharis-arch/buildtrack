@@ -7,7 +7,8 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/Card';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { CATEGORY_STYLES, categoryBadgeClass, type CategoryKey } from '@/lib/category-styles';
 import type { VendorKind } from '@/lib/owners-payees';
-import { ArrowLeft, ListFilter } from 'lucide-react';
+import { ArrowLeft, Building2, IndianRupee, ListFilter, Receipt } from 'lucide-react';
+import { StatCard } from '@/components/StatCard';
 export interface VendorTransactionRow {
   id: string;
   date: string;
@@ -124,9 +125,19 @@ export function VendorDetailView({
             {KIND_LABELS[vendor.kind] ?? vendor.kind}
           </span>
         </div>
-        <p className="mt-1 text-xs text-slate-500">
-          Total billed {formatCurrency(total)} · {filtered.length} {filtered.length === 1 ? 'bill' : 'bills'} across {projectCount} {projectCount === 1 ? 'project' : 'projects'}
-        </p>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="col-span-2 sm:col-span-1">
+          <StatCard
+            title="Total Billed"
+            value={formatCurrency(total)}
+            tone="info"
+            icon={<IndianRupee className="h-5 w-5" />}
+          />
+        </div>
+        <StatCard title="Bills" value={String(filtered.length)} icon={<Receipt className="h-5 w-5" />} />
+        <StatCard title="Projects" value={String(projectCount)} icon={<Building2 className="h-5 w-5" />} />
       </div>
 
       <Card className="mt-6 overflow-hidden p-0">

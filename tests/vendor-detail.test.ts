@@ -56,12 +56,16 @@ test('filterVendorTransactions returns all rows or filters by project name', () 
   assert.equal(detail.filterVendorTransactions(rows, 'Unknown Project').length, 0);
 });
 
-test('vendor detail header shows name, kind badge, and filtered totals', () => {
+test('vendor detail header shows name, kind badge, and prominent stat cards', () => {
   const html = renderToStaticMarkup(createElement(detail.VendorDetailView, { vendor, rows, onOpenTransaction: () => {} }));
   assert.match(html, />Kuriyil Stores</);
   assert.match(html, />Supplier</);
-  assert.match(html, /Total billed/);
-  assert.match(html, /3 bills across 2 projects/);
+  assert.match(html, />Total Billed</);
+  assert.match(html, /₹71,784/);
+  assert.match(html, />Bills</);
+  assert.match(html, />3<\/p>/);
+  assert.match(html, />Projects</);
+  assert.match(html, />2<\/p>/);
 });
 
 test('vendor detail lists distinct projects in the filter and marks the default selection', () => {
