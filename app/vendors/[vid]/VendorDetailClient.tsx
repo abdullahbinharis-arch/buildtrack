@@ -7,8 +7,8 @@ import { Card, CardTitle, CardDescription } from '@/components/ui/Card';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { CATEGORY_STYLES, categoryBadgeClass, type CategoryKey } from '@/lib/category-styles';
 import type { VendorKind } from '@/lib/owners-payees';
-import { ArrowLeft, Building2, IndianRupee, ListFilter, Receipt } from 'lucide-react';
-import { StatCard } from '@/components/StatCard';
+import { ArrowLeft, ListFilter } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
 export interface VendorTransactionRow {
   id: string;
   date: string;
@@ -121,23 +121,23 @@ export function VendorDetailView({
       <div className="border-b border-slate-200 pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">{vendor.name}</h1>
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-600 ring-1 ring-slate-200">
-            {KIND_LABELS[vendor.kind] ?? vendor.kind}
-          </span>
+          <Badge variant="neutral">{KIND_LABELS[vendor.kind] ?? vendor.kind}</Badge>
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="col-span-2 sm:col-span-1">
-          <StatCard
-            title="Total Billed"
-            value={formatCurrency(total)}
-            tone="info"
-            icon={<IndianRupee className="h-5 w-5" />}
-          />
+      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200/80 bg-slate-200 shadow-sm sm:grid-cols-3">
+        <div className="col-span-2 bg-white px-4 py-3 sm:col-span-1">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Total Billed</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{formatCurrency(total)}</p>
         </div>
-        <StatCard title="Bills" value={String(filtered.length)} icon={<Receipt className="h-5 w-5" />} />
-        <StatCard title="Projects" value={String(projectCount)} icon={<Building2 className="h-5 w-5" />} />
+        <div className="bg-white px-4 py-3">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Bills</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{filtered.length}</p>
+        </div>
+        <div className="bg-white px-4 py-3">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Projects</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{projectCount}</p>
+        </div>
       </div>
 
       <Card className="mt-6 overflow-hidden p-0">
